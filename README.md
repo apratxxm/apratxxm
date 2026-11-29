@@ -1,10 +1,10 @@
-<a href="https://github.com/apratxxm"><img src="assets/hero.svg?v=c1df2307" width="100%" alt="Apratim Pandey. I build tools for AI coding agents and work on retrieval, evaluation and project memory."></a>
+<a href="https://github.com/apratxxm"><img src="assets/hero.svg?v=8708d24d" width="100%" alt="Apratim Pandey. I build tools for AI coding agents and work on retrieval, evaluation and project memory."></a>
 
-<img src="assets/signal.svg?v=c8e18117" width="100%" alt="Signal run: a pixel ship flies across my real contribution grid">
+<img src="assets/signal.svg?v=c80fdd21" width="100%" alt="Signal run: a pixel ship flies across my real contribution grid">
 
 <img src="assets/h-projects.svg?v=b3c24db1" width="100%" alt="Projects">
 
-<a href="https://github.com/apratxxm/branchglance"><img src="assets/branchglance.svg?v=e433215c" width="100%" alt="Building now: Branchglance, an always-on-top widget for Codex and Claude Code agents"></a>
+<a href="https://github.com/apratxxm/branchglance"><img src="assets/branchglance.svg?v=8ca9b531" width="100%" alt="Building now: Branchglance, an always-on-top widget for Codex and Claude Code agents"></a>
 
 <p>
 <a href="https://github.com/apratxxm/de-mistifi"><img src="assets/p-demistifi.svg?v=6d53e7a1" width="50%" alt="de-mistifi"></a><a href="https://github.com/apratxxm/visotonics3d"><img src="assets/p-visotonics.svg?v=dbb30818" width="50%" alt="visotonics3d"></a>
