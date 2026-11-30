@@ -1,6 +1,6 @@
-<a href="https://github.com/apratxxm"><img src="assets/hero.svg?v=8708d24d" width="100%" alt="Apratim Pandey. I build tools for AI coding agents and work on retrieval, evaluation and project memory."></a>
+<a href="https://github.com/apratxxm"><img src="assets/hero.svg?v=a5757cdb" width="100%" alt="Apratim Pandey. I build tools for AI coding agents and work on retrieval, evaluation and project memory."></a>
 
-<img src="assets/signal.svg?v=c80fdd21" width="100%" alt="Signal run: a pixel ship flies across my real contribution grid">
+<img src="assets/signal.svg?v=a796758e" width="100%" alt="Signal run: a pixel ship flies across my real contribution grid">
 
 <img src="assets/h-projects.svg?v=b3c24db1" width="100%" alt="Projects">
 
