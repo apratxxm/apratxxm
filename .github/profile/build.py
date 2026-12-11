@@ -29,11 +29,10 @@ WEEKS = C["contributionCalendar"]["weeks"]
 REPOS = {r["name"]: r for r in U["repositories"]["nodes"]}
 
 # ---------- palette ----------
-BG = "#0b0f17"; CARD = "#111823"; LINE = "#1f2937"; INK = "#e6edf3"; DIM = "#8b949e"; FAINT = "#4b5563"
+BG = "#05070b"; CARD = "#06080e"; LINE = "#2b3650"; INK = "#ffffff"; DIM = "#b9c4d6"; FAINT = "#4b5563"
 GREEN = "#4ade80"; PHOS = "#86efac"; PHOS_DIM = "#2f6b45"; CYAN = "#22d3ee"; GOLD = "#facc15"; AMBER = "#f59e0b"
 WOOD = "#6b4428"; WOOD_D = "#4a2e1a"; WOOD_L = "#8a5a35"
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
-MONO = "ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace"
 
 # ---------- 5x7 pixel font ----------
 G = {
@@ -98,7 +97,7 @@ def wrap(s, n):
 
 def svg(w, h, body, label, style=""):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
-            f'role="img" aria-label="{esc(label)}"><style>.s{{font-family:{SANS}}}.m{{font-family:{MONO}}}{style}'
+            f'role="img" aria-label="{esc(label)}"><style>.s{{font-family:{SANS}}}{style}'
             f'@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style>{body}</svg>\n')
 
 def save(name, s):
@@ -107,8 +106,30 @@ def save(name, s):
 def card(w, h, fill=CARD):
     return f'<rect x=".5" y=".5" width="{w-1}" height="{h-1}" rx="12" fill="{fill}" stroke="{LINE}"/>'
 
+# The whole type scale. Pixel: 2 titles, 3 sections and stats, 4 headline numbers. Sans: the three below.
+NAME, LEAD, BODY, NOTE = 46, 30, 20, 18
+PAD, PAD_M = 32, 24      # inside every panel: desktop, phone
+WIDE, SLIM = 840, 420    # every panel is drawn twice, so phone text is never a shrunken desktop
+
+def t(x, y, s, size=None, fill=DIM, w=400, anchor="start"):
+    return f'<text x="{x:g}" y="{y:g}" class="s" font-size="{size or NOTE}" font-weight="{w}" fill="{fill}" text-anchor="{anchor}">{esc(s)}</text>'
+
+def size(m):
+    global NAME, LEAD, BODY, NOTE
+    NAME, LEAD, BODY, NOTE = (38, 27, 20, 18) if m else (46, 30, 20, 18)
+    return (SLIM, PAD_M) if m else (WIDE, PAD)
+
+def fn(name, m):
+    return f"{name}-m.svg" if m else f"{name}.svg"
+
 def kfmt(n):
     return f"{n/1000:.1f}K".replace(".0K", "K") if n >= 1000 else str(n)
+
+GL = '<filter id="gl" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>'
+
+def glow(shape, o=.75):
+    """The same shape blurred underneath itself."""
+    return f'<g filter="url(#gl)" opacity="{o}">{shape}</g>{shape}'
 
 # ---------- stats ----------
 counts = [d["contributionCount"] for d in DAYS]
@@ -157,16 +178,17 @@ def sig_path_d(grid, ox, oy, cell):
     return "".join(d)
 
 def hero():
-    W, H, RH = 840, 580, 400
+    W, H, RH = 840, 562, 400
     FLOOR = 346
     b = [f'<defs><clipPath id="c"><rect width="{W}" height="{H}" rx="12"/></clipPath>'
-         f'<filter id="ng" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>'
+         f'<filter id="ng" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="3"/></filter><filter id="ng2" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="14"/></filter>'
          f'<filter id="rgb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>'
          f'<linearGradient id="gloss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>'
-         f'<g clip-path="url(#c)">']
+         '']
     # wall
     b.append(f'<rect width="{W}" height="{RH}" fill="#1b2233"/>')
     b += [f'<rect x="{x}" y="0" width="22" height="{FLOOR}" fill="#1f2740"/>' for x in range(0, W, 44)]
+    b.append(f'<rect width="{W}" height="{FLOOR}" fill="#02030a" opacity=".5"/>')
     # small window, left
     wx, wy, ww, wh = 56, 86, 112, 96
     b.append(f'<rect x="{wx-6}" y="{wy-6}" width="{ww+12}" height="{wh+12}" fill="#111622"/><rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" fill="#24304d"/>')
@@ -179,22 +201,6 @@ def hero():
     py = wy + wh + 6
     b.append(f'<rect x="66" y="{py-18}" width="20" height="18" fill="#b45f3c"/><rect x="64" y="{py-20}" width="24" height="4" fill="#c2703f"/>')
     b.append(f'<rect x="74" y="{py-44}" width="4" height="24" fill="#22c55e"/><rect x="78" y="{py-38}" width="10" height="4" fill="#22c55e"/><rect x="64" y="{py-32}" width="10" height="4" fill="#16a34a"/><rect x="78" y="{py-48}" width="8" height="4" fill="#16a34a"/>')
-    # pixel neon signature
-    mode = os.environ.get("SIGN", "neon")
-    sig_px = os.path.join(SRC, "signature_px.txt")
-    if mode == "neon" and os.path.exists(sig_px):
-        grid = open(sig_px).read().split()
-        cell = 2.5; gw_ = len(grid[0]) * cell
-        ox, oy = 420 - gw_ / 2, 4
-        d = sig_path_d(grid, ox, oy, cell)
-        steps = 24
-        vals = ";".join(str(round((gw_ + 8) * i / steps)) for i in range(steps + 1))
-        b.append(f'<clipPath id="wr"><rect x="{ox-4:g}" y="0" width="{gw_+8:g}" height="{RH}"><animate attributeName="width" values="{vals}" dur="2.4s" begin="0s" fill="freeze" calcMode="discrete"/></rect></clipPath>')
-        b.append(f'<g clip-path="url(#wr)" class="nf"><path d="{d}" fill="#8f7ff0" filter="url(#ng)" opacity=".9"/><path d="{d}" fill="#D9D2FF" shape-rendering="crispEdges"/></g>')
-    else:
-        name = "APRATIM PANDEY"; px = 3; nw = pw(name, px); nx = 420 - nw // 2
-        b.append(f'<rect x="{nx-16}" y="30" width="{nw+32}" height="41" fill="#111622"/><rect x="{nx-12}" y="34" width="{nw+24}" height="33" fill="#f5ecd7"/>')
-        b.append(ptext(name, nx, 40, px, "#1b2233"))
     # clock, poster, bookshelf (right wall)
     b.append('<rect x="726" y="40" width="44" height="44" rx="22" fill="#111622"/><rect x="730" y="44" width="36" height="36" rx="18" fill="#f5ecd7"/>')
     b.append('<rect x="747" y="50" width="3" height="13" fill="#1b2233"/><rect x="747" y="61" width="11" height="3" fill="#1b2233"/>')
@@ -215,15 +221,40 @@ def hero():
     b.append(f'<rect y="{FLOOR}" width="{W}" height="{RH-FLOOR}" fill="#3a2618"/>')
     b += [f'<rect x="0" y="{y}" width="{W}" height="3" fill="#2b1b11"/>' for y in (FLOOR, FLOOR + 27)]
     b += [f'<rect x="{x}" y="{y}" width="3" height="24" fill="#2b1b11"/>' for y, xs in ((FLOOR + 3, (140, 420, 700)), (FLOOR + 30, (280, 560))) for x in xs]
+    b.append(f'<rect y="{FLOOR}" width="{W}" height="{RH-FLOOR}" fill="#02030a" opacity=".45"/>')
     # floor lamp
     b.append(f'<rect x="196" y="150" width="40" height="20" fill="#fcd34d"/><rect x="214" y="170" width="4" height="{FLOOR-176}" fill="#475569"/><rect x="202" y="{FLOOR-6}" width="28" height="6" fill="#475569"/>')
     # desk
     DY = 302
     b.append(f'<rect x="250" y="{DY}" width="530" height="9" fill="{WOOD_L}"/><rect x="250" y="{DY+9}" width="530" height="4" fill="{WOOD_D}"/>')
     b += [f'<rect x="{x}" y="{DY+13}" width="9" height="{FLOOR-DY-13}" fill="{WOOD_D}"/>' for x in (262, 762)]
+    # turn the lights off, then let the lamp, the monitor, the laptop and the neon light the room
+    pools = [("lamp", 216, 165, 230, "#ffb347", .62), ("mon", 420, 190, 300, "#6f4bff", .5), ("lap", 690, 250, 150, "#ff7a3c", .3), ("neon", 420, 60, 230, "#9b7bff", .45), ("moon", 112, 130, 120, "#6fa8ff", .3)]
+    for n, x, y, r, c, o in pools:
+        b.append(f'<radialGradient id="p{n}" gradientUnits="userSpaceOnUse" cx="{x}" cy="{y}" r="{r}"><stop stop-color="{c}" stop-opacity="{o}"/><stop offset=".45" stop-color="{c}" stop-opacity="{o*.35:.2f}"/><stop offset="1" stop-color="{c}" stop-opacity="0"/></radialGradient>'
+                 f'<rect width="{W}" height="{RH}" fill="url(#p{n})" style="mix-blend-mode:screen"/>')
+    b.append('<rect x="196" y="150" width="40" height="20" fill="#ffe9a8"/><rect x="196" y="150" width="40" height="20" fill="#ffc94d" filter="url(#ng2)"/>')
+    for k, (x, y) in enumerate(((180, 210), (236, 232), (204, 262), (252, 196), (168, 250), (226, 288), (262, 250), (190, 310))):
+        b.append(f'<rect x="{x}" y="{y}" width="3" height="3" fill="#ffd98a" class="du" style="animation-delay:-{k*.9:.1f}s"/>')
+    # pixel neon signature
+    mode = os.environ.get("SIGN", "neon")
+    sig_px = os.path.join(SRC, "signature_px.txt")
+    if mode == "neon" and os.path.exists(sig_px):
+        grid = open(sig_px).read().split()
+        cell = 2.3; gw_ = len(grid[0]) * cell
+        ox, oy = 420 - gw_ / 2, 9
+        d = sig_path_d(grid, ox, oy, cell)
+        steps = 24
+        vals = ";".join(str(round((gw_ + 8) * i / steps)) for i in range(steps + 1))
+        b.append(f'<clipPath id="wr"><rect x="{ox-4:g}" y="0" width="{gw_+8:g}" height="{RH}"><animate attributeName="width" values="{vals}" dur="2.4s" begin="0s" fill="freeze" calcMode="discrete"/></rect></clipPath>')
+        b.append(f'<g clip-path="url(#wr)" class="nf"><path d="{d}" fill="#8f7ff0" filter="url(#ng)" opacity="1"/><path d="{d}" fill="#7a5cff" filter="url(#ng2)"/><path d="{d}" fill="#b9a8ff" filter="url(#ng)"/><path d="{d}" fill="#ffffff" shape-rendering="crispEdges"/></g>')
+    else:
+        name = "APRATIM PANDEY"; px = 3; nw = pw(name, px); nx = 420 - nw // 2
+        b.append(f'<rect x="{nx-16}" y="30" width="{nw+32}" height="41" fill="#111622"/><rect x="{nx-12}" y="34" width="{nw+24}" height="33" fill="#f5ecd7"/>')
+        b.append(ptext(name, nx, 40, px, "#1b2233"))
     # Legion monitor: RGB rear glow, thin bezel, chin, slim neck, wide base
     mx, my, mw, mh = 270, 120, 300, 162
-    b.append(f'<rect x="{mx+20}" y="{my+20}" width="{mw-40}" height="{mh-30}" rx="20" fill="#8f7ff0" opacity=".55" filter="url(#rgb)" class="rgb"/>')
+    b.append(f'<rect x="{mx+20}" y="{my+20}" width="{mw-40}" height="{mh-30}" rx="20" fill="#8f7ff0" opacity="1" filter="url(#rgb)" class="rgb"/>')
     b.append(f'<rect x="{mx}" y="{my}" width="{mw}" height="{mh}" rx="4" fill="#0b0b0f" stroke="#26262e" stroke-width="2"/>')
     sx, sy, sw, sh = mx + 5, my + 5, mw - 10, mh - 20
     b.append(f'<rect x="{sx}" y="{sy}" width="{sw}" height="{sh}" fill="#0d1117"/>')
@@ -232,15 +263,10 @@ def hero():
     b.append(f'<rect x="{mx+mw//2-9}" y="{my+mh}" width="18" height="{DY-my-mh-4}" fill="#2a2a33"/><rect x="{mx+mw//2-3}" y="{my+mh+6}" width="6" height="10" fill="#0b0b0f"/>')
     b.append(f'<path d="M{mx+mw//2-58} {DY}L{mx+mw//2-46} {DY-5}H{mx+mw//2+46}L{mx+mw//2+58} {DY}Z" fill="#1c1c22"/>')
     # monitor screen: stats
-    b.append(ptext("> STATS", sx + 14, sy + 12, 2, GREEN))
-    b.append(f'<rect x="{sx+sw-46}" y="{sy+15}" width="6" height="6" fill="#ef4444" class="bl"/>')
-    b.append(ptext("LIVE", sx + sw - 36, sy + 14, 1, "#fca5a5"))
-    rows = [("CONTRIB", f"{TOTAL:,}"), ("REPOS", str(NREPOS)), ("STARS", str(STARS)), ("BEST RUN", f"{best}D")]
-    for k, (lab, val) in enumerate(rows):
-        cx = sx + 14 + (k % 2) * (sw // 2); cy = sy + 40 + (k // 2) * 48
-        b.append(ptext(lab, cx, cy, 2, DIM))
-        b.append(ptext(val, cx, cy + 20, 3, INK))
-    b.append(f'<rect x="{sx+sw//2-6}" y="{sy+40}" width="2" height="90" fill="#1f2937"/>')
+    for k, (lab, val) in enumerate((("CONTRIBS", f"{TOTAL:,}"), ("BEST RUN", f"{best}D"), ("STARS", str(STARS)), ("REPOS", str(NREPOS)))):
+        cx = sx + sw // 4 + (k % 2) * (sw // 2); cy = sy + 14 + (k // 2) * 64
+        b.append(ptext(val, cx - pw(val, 4) // 2, cy, 4, INK))
+        b.append(ptext(lab, cx - pw(lab, 2) // 2, cy + 34, 2, DIM))
     b.append(f'<rect x="{sx}" y="{sy}" width="{sw}" height="{sh}" fill="url(#gloss)"/>')
     # mug on desk
     b.append(f'<rect x="566" y="{DY-16}" width="14" height="16" fill="#e5e7eb"/><rect x="580" y="{DY-12}" width="4" height="8" fill="none" stroke="#e5e7eb" stroke-width="2"/>')
@@ -273,121 +299,121 @@ def hero():
     b.append(f'<rect x="{dx+48}" y="{dy-22}" width="7" height="16" fill="{EAR}"/><rect x="{dx+58}" y="{dy-15}" width="5" height="2" fill="#1c1917"/>')
     b.append(f'<rect x="{dx-10}" y="{dy-16}" width="12" height="4" fill="{DOG}" class="tw"/><rect x="{dx+8}" y="{dy-3}" width="10" height="3" fill="{DOG}"/><rect x="{dx+36}" y="{dy-3}" width="10" height="3" fill="{DOG}"/>')
     b.append(f'<g class="zz">{ptext("Z", dx+70, dy-44, 2, "#94a3b8")}{ptext("Z", dx+84, dy-56, 1, "#94a3b8")}</g>')
-    # ---- guide strip ----
-    b.append(f'<rect y="{RH}" width="{W}" height="{H-RH}" fill="{CARD}"/><rect y="{RH}" width="{W}" height="2" fill="#2b1b11"/>')
-    b.append(ptext("> NOW SHOWING", 32, RH + 32, 2, GREEN))
-    chip = "OPEN TO AI/ML + SWE ROLES"; cw_ = pw(chip, 2) + 40
-    cx_ = W - 32 - cw_
-    b.append(f'<rect x="{cx_}" y="{RH+24}" width="{cw_}" height="30" rx="4" fill="#0c1a12" stroke="{GREEN}" stroke-opacity=".5"/>')
-    b.append(f'<rect x="{cx_+12}" y="{RH+36}" width="6" height="6" fill="{GREEN}" class="bl"/>')
-    b.append(ptext(chip, cx_ + 28, RH + 32, 2, PHOS))
-    for j, l in enumerate(["I build tools for AI coding agents and work on", "retrieval, evaluation and project memory."]):
-        b.append(f'<text x="32" y="{RH+90+j*30}" class="s" font-size="22" font-weight="600" letter-spacing="-.3" fill="{INK}">{esc(l)}</text>')
-    b.append(f'<text x="32" y="{RH+152}" class="m" font-size="12" fill="{DIM}">India · CS @ Manipal Jaipur ’27</text>')
-    b.append(f'<text x="{W-32}" y="{RH+152}" text-anchor="end" class="m" font-size="11" fill="{FAINT}">updated {STAMP}</text>')
-    b.append('</g>')
-    b.append(f'<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="12" fill="none" stroke="{LINE}"/>')
-    style = ("@keyframes bl{50%{opacity:.15}}.bl{animation:bl 1.2s steps(1) infinite}"
+    b.append(f'<rect y="{RH-2}" width="{W}" height="2" fill="#2b1b11"/>')
+    room = "".join(b)
+    style = ("@keyframes du{0%{transform:translateY(8px);opacity:0}50%{opacity:.8}100%{transform:translateY(-22px);opacity:0}}.du{animation:du 7s linear infinite}@keyframes bl{50%{opacity:.15}}.bl{animation:bl 1.2s steps(1) infinite}"
              "@keyframes zz{0%{transform:translate(0,6px);opacity:0}40%{opacity:1}100%{transform:translate(6px,-8px);opacity:0}}.zz{animation:zz 3s ease-in-out infinite}"
              "@keyframes st{0%{transform:translateY(4px);opacity:0}50%{opacity:1}100%{transform:translateY(-6px);opacity:0}}.st{animation:st 2.4s ease-in-out infinite}"
              "@keyframes tw{50%{transform:translateY(-2px)}}.tw{animation:tw 1.6s steps(1) infinite}"
              "@keyframes rgb{0%,100%{fill:#8f7ff0}33%{fill:#22d3ee}66%{fill:#f472b6}}.rgb{animation:rgb 9s linear infinite}"
              "@keyframes nf{0%,91%,93%,95%,100%{opacity:1}92%,94%{opacity:.55}}.nf{animation:nf 6s 3s infinite}")
-    save("hero.svg", svg(W, H, "".join(b), f"Apratim Pandey. I build tools for AI coding agents and work on retrieval, evaluation and project memory. Pixel room with a Legion monitor showing GitHub stats: {TOTAL:,} contributions, {NREPOS} repos, {STARS} stars, best run {best} days.", style))
+    for m in (False, True):
+        w, pad = size(m)
+        rh = 290 if m else RH          # the phone gets a closer crop of the room
+        view = "240 0 580 400" if m else f"0 0 {W} {RH}"
+        lines = wrap("I build tools for AI coding agents and work on retrieval, evaluation and project memory.", 31 if m else 60)
+        y = rh + (58 if m else 70)
+        c = [t(pad, y, "Apratim Pandey", NAME, INK, 800)]
+        y += 42 if m else 46
+        c += [t(pad, y + k * 32, l, 24 if not m else 22, INK) for k, l in enumerate(lines)]
+        y += len(lines) * 32 + 12
+        c.append(t(pad, y, "Open to AI/ML and software roles", BODY, GREEN, 700))
+        if m:
+            y += 30; c.append(t(pad, y, "CS at Manipal Jaipur, class of 2027", BODY))
+        else:
+            c.append(t(w - pad, y, "CS at Manipal Jaipur, class of 2027", BODY, anchor="end"))
+        h = y + pad
+        body = (f'{GL}<clipPath id="o"><rect width="{w}" height="{h}" rx="12"/></clipPath><g clip-path="url(#o)"><rect width="{w}" height="{h}" fill="{CARD}"/>'
+                f'<svg width="{w}" height="{rh}" viewBox="{view}">{room}</svg>{"".join(c)}</g>'
+                f'<rect x=".5" y=".5" width="{w-1}" height="{h-1}" rx="12" fill="none" stroke="{LINE}"/>')
+        save(fn("hero", m), svg(w, h, body, f"Apratim Pandey. {' '.join(lines)} Open to AI/ML and software roles. Pixel room with a monitor showing {TOTAL:,} contributions, {STARS} stars, {NREPOS} repos, best run {best} days.", style))
 
 
 # ================= 3. SIGNAL RUN =================
-def signal():
-    W, H = 840, 338
-    b = [card(W, H, "#070a12")]
-    b.append(ptext("> FLIGHT PATH", 32, 32, 2, GREEN))
-    b.append(f'<text x="{32+pw("> FLIGHT PATH",2)+14}" y="45" class="m" font-size="11" fill="{DIM}">last 12 months</text>')
-    b.append(f'<text x="{W-32}" y="45" text-anchor="end" class="m" font-size="12" font-weight="700" fill="{GOLD}">HI-SCORE {TOTAL:,}</text>')
-    lv = {"NONE": "#111827", "FIRST_QUARTILE": "#0e4429", "SECOND_QUARTILE": "#006d32", "THIRD_QUARTILE": "#26a641", "FOURTH_QUARTILE": "#39d353"}
-    nweeks = len(WEEKS)
-    cs = 12; gap = (W - 64 - nweeks * cs) / (nweeks - 1)
-    gx, gy = 32, 70
-    gw = nweeks * (cs + gap) - gap
-    run_s = 7.0
+def stat(x, y, val, lab, px, fill=INK):
+    out = ptext(val, round(x), y, px, fill)
+    for k, l in enumerate(lab.split("|")):
+        out += t(x, y + px * 7 + 30 + k * 23, l)
+    return out
+
+def H0(y, m, pad):
+    return y + (28 + 53 if m else 35 + 30) + pad
+
+def signal(m):
+    W, pad = size(m)
+    weeks = WEEKS[-26:]
+    cs = 11 if m else 22
+    step = (W - 2 * pad - cs) / (len(weeks) - 1); run_s = 7.0
+    head, gy = heading("FLIGHT PATH", m, "last 6 months")
+    ch = 11 if m else 13; sv = ch + (4.5 if m else 5)
+    gw = W - 2 * pad; k = .8 if m else 1.5
+    lv = {"NONE": "#131a27", "FIRST_QUARTILE": "#0f6b3a", "SECOND_QUARTILE": "#16a34a", "THIRD_QUARTILE": "#34d36b", "FOURTH_QUARTILE": "#7dffa5"}
     cells = []
-    for wi, w in enumerate(WEEKS):
+    for wi, w in enumerate(weeks):
         for d in w["contributionDays"]:
             r = dt.date.fromisoformat(d["date"]).isoweekday() % 7
-            x = gx + wi * (cs + gap); y = gy + r * (cs + gap)
-            col = lv[d["contributionLevel"]]
-            if d["contributionLevel"] != "NONE":
-                delay = run_s * (x - gx) / gw
-                cells.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{cs}" height="{cs}" rx="2" fill="{col}" class="e" style="animation-delay:{delay:.2f}s"/>')
-            else:
-                cells.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{cs}" height="{cs}" rx="2" fill="{col}"/>')
-    b += cells
-    # ship
-    ship = ('<path d="M0 0h6v3h6v3h6v6h-6v3h-6v3H0v-3h3v-3H0V3h3V0z" fill="' + CYAN + '"/>'
-            '<path d="M9 6h6v6H9z" fill="#e0f2fe"/><path d="M-6 6h6v6h-6z" fill="' + AMBER + '" class="fl"/>')
-    b.append(f'<g class="ship" style="transform:translate({gx-24}px,{gy+3*(cs+gap)-3:.1f}px)">{ship}</g>')
-    # stat tiles
-    tiles = [("ACTIVE DAYS", str(ACTIVE)), ("BEST RUN", f"{best} DAYS"), ("BUSIEST DAY", str(BUSIEST)), ("LAST 30 DAYS", str(LAST30))]
-    tw = (W - 64 - 3 * 14) / 4
-    for k, (lab, val) in enumerate(tiles):
-        x = 32 + k * (tw + 14)
-        b.append(f'<rect x="{x:.1f}" y="194" width="{tw:.1f}" height="64" rx="8" fill="#0d1220" stroke="#1e293b"/>')
-        b.append(f'<text x="{x+14:.1f}" y="216" class="m" font-size="10" letter-spacing="1.6" fill="{DIM}">{lab}</text>')
-        b.append(ptext(val, x + 14, 228, 3, INK))
-    # power-ups
-    b.append(f'<text x="32" y="299" class="m" font-size="11" fill="{DIM}">POWER-UPS</text>')
-    pills = LANG_PILLS
-    x = 112
-    for name, col in pills:
-        w = 30 + len(name) * 7.4
-        b.append(f'<rect x="{x:.1f}" y="282" width="{w:.1f}" height="24" rx="12" fill="{col}" fill-opacity=".12" stroke="{col}" stroke-opacity=".7"/>')
-        b.append(f'<rect x="{x+11:.1f}" y="291" width="6" height="6" fill="{col}"/>')
-        b.append(f'<text x="{x+24:.1f}" y="298" class="m" font-size="12" fill="{INK}">{name}</text>')
-        x += w + 10
-    style = (f"@keyframes fly{{from{{transform:translate({gx-24}px,{gy+3*(cs+gap)-3:.1f}px)}}to{{transform:translate({gx+gw+6:.1f}px,{gy+3*(cs+gap)-3:.1f}px)}}}}"
-             f".ship{{animation:fly {run_s}s linear infinite}}"
-             f"@keyframes eat{{0%{{opacity:1}}1%{{opacity:.15}}9%{{opacity:.15}}16%,100%{{opacity:1}}}}.e{{animation:eat {run_s}s linear infinite}}"
-             "@keyframes fl{50%{opacity:.3}}.fl{animation:fl .2s steps(1) infinite}")
-    save("signal.svg", svg(W, H, "".join(b), f"Signal run: {TOTAL} contributions in the last year, current streak {cur} days, best run {best} days, {PRS} pull requests.", style))
+            x = pad + wi * step; y = gy + r * sv
+            on = d["contributionLevel"] != "NONE"
+            cells.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{cs}" height="{ch}" rx="2" fill="{lv[d["contributionLevel"]]}"' + (f' class="e" style="animation-delay:{run_s*(x-pad)/gw:.2f}s"/>' if on else '/>'))
+    grid_b = gy + 6 * sv + ch
+    sy = gy + 3 * sv + ch / 2 - 7.5 * k
+    ship = (f'<g transform="scale({k})"><path d="M0 0h6v3h6v3h6v6h-6v3h-6v3H0v-3h3v-3H0V3h3V0z" fill="{CYAN}"/>'
+            f'<path d="M9 6h6v6H9z" fill="#fff"/><path d="M-6 6h6v6h-6z" fill="{AMBER}" class="fl"/><path d="M22 6.500h26v2H22z" fill="#fff" class="fl"/><path d="M18 5h34v5H18z" fill="{CYAN}" opacity=".35" class="fl"/></g>')
+    y = round(grid_b + 32); col = gw / 3
+    stats = [(str(LAST30), "contribs|in 30 days" if m else "contributions in 30 days", INK), (str(PRS), "pull|requests" if m else "pull requests in a year", INK), (str(BUSIEST), "hi-score|in a day" if m else "hi-score in one day", GOLD)]
+    import random
+    rnd = random.Random(7)
+    stars = "".join(f'<rect x="{rnd.randrange(8, W-8)}" y="{rnd.randrange(8, int(y+90))}" width="2" height="2" fill="#fff" opacity="{rnd.choice((.15,.25,.45))}"/>' for _ in range(40 if m else 110))
+    b = [stars, head] + cells + [f'<g class="ship" style="transform:translate({pad-24*k:.1f}px,{sy:.1f}px)">{ship}</g>']
+    b += [stat(pad + i * col, y, v, l, 4 if m else 5, f) for i, (v, l, f) in enumerate(stats)]
+    H = H0(y, m, pad)
+    style = (f"@keyframes fly{{from{{transform:translate({pad-24*k:.1f}px,{sy:.1f}px)}}to{{transform:translate({W-pad+6*k:.1f}px,{sy:.1f}px)}}}}.ship{{animation:fly {run_s}s linear infinite}}"
+             f"@keyframes eat{{0%{{opacity:1}}1%,9%{{opacity:.15}}16%,100%{{opacity:1}}}}.e{{animation:eat {run_s}s linear infinite}}@keyframes fl{{50%{{opacity:.3}}}}.fl{{animation:fl .2s steps(1) infinite}}")
+    save(fn("signal", m), svg(W, H, card(W, H) + "".join(b), f"Flight path: a pixel ship flies over the last 6 months of contributions. {LAST30} in the last 30 days, {PRS} pull requests, {BUSIEST} on the best day.", style))
 
 # ================= 4. section headers =================
-def header(name, label):
-    W, H = 840, 64
-    t = "> " + label
-    b = [ptext(t, 2, 30, 3, GREEN)]
-    x0 = 2 + pw(t, 3) + 20
-    b.append(f'<line x1="{x0}" y1="40.5" x2="{W-2}" y2="40.5" stroke="#30363d" stroke-dasharray="4 5"/>')
-    save(name, svg(W, H, "".join(b), label.title()))
+def heading(label, m, note=""):
+    """Returns the heading and the y where the panel's content starts."""
+    W, pad = size(m); px = 3 if m else 4
+    b = ptext("> " + label, pad, pad + 4, px, GREEN)
+    if note:
+        b += t(W - pad, pad + 4 + 7 * px - 2, note, anchor="end")
+    return b, pad + 4 + 7 * px + (30 if m else 36)
+
+def arrow(x, y, col=DIM):
+    """A north-east pixel arrow: this panel is a link."""
+    return f'<path d="M{x+4} {y}h12v12h-3v-7h-2v2h-2v2h-2v2h-2v2h-2v2h-3v-3h2v-2h2v-2h2v-2h2v-2h2v-1h-6z" fill="{col}" shape-rendering="crispEdges"/>'
 
 # ================= 5. project cards =================
-IDENT_COLORS = [("#1e3a5f", "#60a5fa"), ("#14382a", "#4ade80"), ("#3b2a0f", "#fbbf24"), ("#2e1f4f", "#a78bfa"), ("#3b1420", "#fb7185")]
+# 12x12 icons, one per project, each a picture of what it does
+ICONS = {
+ "de-mistifi": ("#22d3ee", "............ .##########. ############ ##......#### ############ ##.....##### ############ ##...####### ############ .##########. ...###...... ...##......."),
+ "SoundCanvas": ("#fbbf24", "............ ......##.... ......##.... ...##.##.... ...##.##.##. ...##.##.##. ##.##.##.##. ##.##.##.##. ##.##.##.##. ##.##.##.##. ##.##.##.##. ............"),
+ "Fever Dream": ("#fb7185", "............ ............ ..########.. .##########. ###.####.### ##...###..## ###.####.### ############ ####....#### ###......### .##......##. ............"),
+ "visotonics3d": ("#a78bfa", ".....##..... ...##..##... .##......##. #.##....##.# #...####...# #.....#....# #.....#....# #.....#....# .##...#..##. ...##.###... .....##..... ............"),
+}
 
-def identicon(seed, x, y, size, k):
-    h = hashlib.md5(seed.encode()).digest()
-    bg, fg = IDENT_COLORS[k % len(IDENT_COLORS)]
-    cell = size // 7
-    out = [f'<rect x="{x}" y="{y}" width="{size}" height="{size}" rx="8" fill="{bg}"/>']
-    for r in range(5):
-        for c in range(3):
-            if (h[r * 3 + c] >> 1) & 1:
-                for cc in {c, 4 - c}:
-                    out.append(f'<rect x="{x + cell*(cc+1)}" y="{y + cell*(r+1)}" width="{cell}" height="{cell}" fill="{fg}"/>')
-    return "".join(out)
+def icon(repo, x, y, px):
+    col, rows = ICONS[repo]
+    d = "".join(f"M{x+c*px:g} {y+r*px:g}h{px}v{px}h-{px}z" for r, row in enumerate(rows.split()) for c, ch in enumerate(row) if ch == "#")
+    return col, f'<path d="{d}" fill="{col}" shape-rendering="crispEdges"/>'
 
-LANG_COL = {"Python": "#3572A5", "TypeScript": "#3178c6", "JavaScript": "#f1e05a"}
-
-def pcard(fname, repo, title, desc, k, right=False):
-    W, H = 412, 132
-    r = REPOS[repo]; lang = (r["primaryLanguage"] or {}).get("name", "")
-    b = [card(W, H), identicon(repo, 24, 24, 84, k)]
-    b.append(f'<text x="128" y="46" class="s" font-size="17" font-weight="700" fill="{INK}">{esc(title)}</text>')
-    for j, l in enumerate(wrap(desc, 40)[:2]):
-        b.append(f'<text x="128" y="{70+j*19}" class="s" font-size="13" fill="{DIM}">{esc(l)}</text>')
-    if r["stargazerCount"]:
-        b.append(ptext("* " + str(r["stargazerCount"]), 128, 96, 2, GREEN))
-    if lang:
-        b.append(f'<text x="{W-24}" y="108" text-anchor="end" class="m" font-size="11" fill="{DIM}">{lang}</text>')
-    ox = 8 if right else 0
-    save(fname, svg(420, H + 16, f'<g transform="translate({ox},0)">' + "".join(b) + "</g>", f"{title}: {desc}"))
+def pcard(name, title, desc, m, right=False, tech=""):
+    """A public repo gets an arrow. Work that is not public says so and gets no link."""
+    size(m)
+    full, gap, pad = (210, 6, 15) if m else (420, 8, 28)
+    W = full - gap; px = 3 if m else 4; isz = px * 12
+    H = 264 if m else 222
+    r = REPOS.get(title)
+    col, ic = icon(title, pad, pad, px)
+    y = pad + isz + 36
+    b = [card(W, H), ic, t(pad, y, title, BODY, INK, 700)]
+    meta = tech or (r["primaryLanguage"] or {}).get("name", "")
+    if r:
+        b.append(arrow(W - pad - 17, pad + 4, INK))
+    b.append(t(pad, H - pad, meta if r else ("not public yet" if m else meta + ", not public yet")))
+    b += [t(pad, y + 28 + j * 24, l, NOTE, "#e3e9f2") for j, l in enumerate(wrap(desc, 21 if m else 42))]
+    save(fn(name, m), svg(full, H + 2 * gap, f'<g transform="translate({gap if right else 0},0)">' + "".join(b) + "</g>", f"{title}: {desc}"))
 
 LAV = "#B9ADF5"; PAPER = "#F2F0EA"
 
@@ -407,8 +433,11 @@ def wordmark(x, y, h):
     w = h * 1609 / 228
     return f'<svg x="{x}" y="{y}" width="{w:.1f}" height="{h}" viewBox="0 0 1609 228">{path}</svg>', w
 
+# Branchglance's README images sit on a wallpaper. Cut to the app itself; an unknown size is used whole.
+CROP = {("widget.png", (1920, 1240)): (233, 0, 1687, 1092)}
+
 def shot(fname, w, h, crop_h_ratio):
-    live = {"widget.png": "docs/images/widget.png", "insights.png": "docs/images/insights.png"}.get(fname)
+    live = {"widget.png": "docs/images/widget.png"}.get(fname)
     im = None
     if live:
         try:
@@ -418,85 +447,89 @@ def shot(fname, w, h, crop_h_ratio):
             print("screenshot fallback:", fname, exc)
     if im is None:
         im = Image.open(os.path.join(SRC, fname)).convert("RGB")
+    box = CROP.get((fname, im.size))
+    if box:
+        im = im.crop(box)
     ch = int(im.width * crop_h_ratio)
-    im = im.crop((0, 0, im.width, min(ch, im.height))).resize((w * 2, h * 2), Image.LANCZOS)
+    im = im.crop((0, 0, im.width, min(ch, im.height))).resize((int(w * 1.8), int(h * 1.8)), Image.LANCZOS)
     buf = io.BytesIO(); im.save(buf, "JPEG", quality=82, optimize=True)
     return base64.b64encode(buf.getvalue()).decode()
 
-def featured():
-    W = 840
+def button(x, y, w, label):
+    return (f'<rect x="{x+1}" y="{y+1}" width="{w-2}" height="42" rx="9" fill="{CARD}" stroke="{INK}" stroke-width="2"/>'
+            + t(x + 18, y + 28, label, NOTE, INK, 700) + arrow(x + w - 36, y + 14, INK))
+
+def featured(m):
+    W, pad = size(m)
     r = REPOS["branchglance"]
-    b = []
-    b.append(ptext("> BUILDING NOW", 32, 32, 2, GREEN))
-    bx = 32 + pw("> BUILDING NOW", 2) + 12
-    bw = len(BG_TAG) * 6.7 + 16
-    b.append(f'<rect x="{bx}" y="29" width="{bw:.1f}" height="20" rx="4" fill="{LAV}" fill-opacity=".1" stroke="{LAV}" stroke-opacity=".6"/><text x="{bx+bw/2:.1f}" y="43" text-anchor="middle" class="m" font-size="11" fill="{LAV}">{esc(BG_TAG)}</text>')
-    meta = "Python · JavaScript · Swift"
-    b.append(f'<text x="{W-32}" y="45" text-anchor="end" class="m" font-size="11" fill="{DIM}">{meta}</text>')
-    mx = W - 32 - len(meta) * 6.6
-    st = "* " + str(r["stargazerCount"])
-    b.append(ptext(st, mx - 16 - pw(st, 2), 33, 2, GREEN))
-    # brand lockup
-    b.append(icon_tile(32, 72, 64))
-    wm, ww = wordmark(112, 78, 34)
-    b.append(wm)
-    b.append(f'<text x="113" y="132" class="m" font-size="11" letter-spacing="1.4" fill="{LAV}">LIVE AGENT VISIBILITY · WINDOWS + MACOS</text>')
-    desc = "An always-on-top widget for Codex and Claude Code: every agent in one tree, which ones need you, and how much usage limit is left."
-    for j, l in enumerate(wrap(desc, 48)):
-        b.append(f'<text x="456" y="{94+j*22}" class="s" font-size="14" fill="#c9d1d9">{esc(l)}</text>')
-    # screenshots
-    iw, ih, iy = 380, 285, 168
-    shots = [("widget.png", "agent tree"), ("insights.png", "insights")]
-    for k, (f, cap) in enumerate(shots):
-        ix = 32 + k * (iw + 16)
-        a = shot(f, iw, ih, ih / iw)
-        b.append(f'<rect x="{ix-1}" y="{iy-1}" width="{iw+2}" height="{ih+2}" rx="9" fill="{LINE}"/>')
-        b.append(f'<clipPath id="ic{k}"><rect x="{ix}" y="{iy}" width="{iw}" height="{ih}" rx="8"/></clipPath>')
-        b.append(f'<image x="{ix}" y="{iy}" width="{iw}" height="{ih}" preserveAspectRatio="xMidYMin slice" href="data:image/jpeg;base64,{a}" clip-path="url(#ic{k})"/>')
-    H = iy + ih + 32
-    save("branchglance.svg", svg(W, H, card(W, H) + "".join(b), "Building now: Branchglance, live agent visibility for Codex and Claude Code. Screenshots of the agent tree and insights views."))
+    head, top = heading("PROJECTS", m)
+    ic, wh = (48, 34) if m else (52, 33)
+    b = [icon_tile(pad, top, ic)]
+    b.append(wordmark(pad + ic + 14, top + 7, wh)[0] if m else wordmark(pad, top + ic + 16, wh)[0])
+    y = top + ic + (38 if m else 90)
+    for l in wrap("An always-on-top widget that shows every Codex and Claude Code agent, which ones need you, and how much usage limit is left.", 37 if m else 22):
+        b.append(t(pad, y, l, BODY, INK)); y += 27
+    iw = W - 2 * pad if m else 508      # about the widget's real size
+    ih = round(iw * .751); ix = W - pad - iw; iy = y + 4 if m else top
+    by = iy + ih + 20 if m else iy + ih - 44
+    meta = f"{BG_TAG}, {r['stargazerCount']} stars"
+    if m:
+        b += [button(pad, by, 216, "View on GitHub"), t(pad, by + 72, meta)]
+        H = by + 72 + pad
+    else:
+        b += [t(pad, by - 16, meta), button(pad, by, 226, "View on GitHub")]
+        H = iy + ih + pad
+    a = shot("widget.png", iw, ih, ih / iw)
+    b.append(f'<clipPath id="ic"><rect x="{ix}" y="{iy}" width="{iw}" height="{ih}" rx="8"/></clipPath><image x="{ix}" y="{iy}" width="{iw}" height="{ih}" href="data:image/jpeg;base64,{a}" clip-path="url(#ic)"/>'
+             f'<rect x="{ix}" y="{iy}" width="{iw}" height="{ih}" rx="8" fill="none" stroke="{LINE}"/>')
+    light = (f'<filter id="bl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="26"/></filter><clipPath id="pc"><rect x="1" y="1" width="{W-2}" height="{H-2}" rx="12"/></clipPath>'
+             f'<g clip-path="url(#pc)"><g filter="url(#bl)"><rect x="{ix}" y="{iy}" width="{iw//2}" height="{ih}" rx="20" fill="#5b4dff" opacity=".75"/><rect x="{ix+iw//2}" y="{iy}" width="{iw//2}" height="{ih}" rx="20" fill="#ff7a2f" opacity=".6"/></g></g>')
+    save(fn("branchglance", m), svg(W, H, card(W, H) + light + head + "".join(b), "Projects. Branchglance, live agent visibility for Codex and Claude Code. Screenshot of the agent tree."))
 
 # ================= 6. experience HUD =================
-def experience():
-    W, H = 840, 210
-    b = [card(W, H)]
-    b.append(ptext("> HDFC LIFE", 32, 32, 2, GREEN))
-    b.append(f'<text x="{32+pw("> HDFC LIFE",2)+14}" y="45" class="m" font-size="11" fill="{DIM}">generative ai intern</text>')
-    b.append(f'<text x="32" y="82" class="s" font-size="15" fill="#c9d1d9">Fine-tuned Sentence-BERT for dense intent retrieval.</text>')
-    hud = [("44%", "71%", "TOP-1 ACCURACY"), ("", "96.8%", "TOP-3 ACCURACY"), ("0.17", "0.84", "RAREST-CLASS F1")]
-    cw = (W - 64) / 3
-    for k, (a, z, lab) in enumerate(hud):
-        x = 32 + k * cw + (16 if k else 0)
-        if k:
-            b.append(f'<line x1="{x-16:.1f}" y1="110" x2="{x-16:.1f}" y2="178" stroke="{LINE}"/>')
-        BOT = 146; zp = 5 if len(z) < 4 else 4
-        if a:
-            b.append(ptext(a, x, BOT - 21, 3, FAINT))
-            ax = x + pw(a, 3) + 10
-            b.append(ptext("→", ax, BOT - 21, 3, FAINT))
-            b.append(ptext(z, ax + pw("→", 3) + 10, BOT - 7 * zp, zp, INK))
-        else:
-            b.append(ptext(z, x, BOT - 7 * zp, zp, INK))
-        b.append(ptext(lab, x, 164, 2, DIM))
-    save("experience.svg", svg(W, H, "".join(b), "HDFC Life, Generative AI intern: Top-1 accuracy 44% to 71%, Top-3 96.8%, rarest-class F1 0.17 to 0.84."))
+def experience(m):
+    W, pad = size(m)
+    head, y = heading("EXPERIENCE", m)
+    b = [head]
+    def job(y, name, role, dates, line):
+        out = [t(pad, y + 22, name, LEAD, INK, 700), t(pad, y + 54, role, BODY)]
+        out.append(t(W - pad, y + 22, dates, NOTE, DIM, anchor="end"))
+        y += 94
+        for l in wrap(line, 36 if m else 84):
+            out.append(t(pad, y, l, BODY, INK)); y += 28
+        return out, y
+    o, y = job(y, "HDFC Life", "Generative AI intern", "Jun to Aug 2025", "Built the intent classifier for an internal chatbot with a fine-tuned Sentence-BERT.")
+    b += o
+    y += 14; cw = (W - 2 * pad) / 3; px = 7
+    for k, (a, z, lab, lo, hi) in enumerate((("44%", "71%", "Top-1 accuracy", .44, .71), ("76%", "96.8%", "Top-3 accuracy", .76, .968), ("0.17", "0.84", "Rarest-class F1", .17, .84))):
+        x = pad if m else round(pad + k * cw)
+        bw = (W - 2 * pad) if m else round(cw - 34)
+        b.append(ptext(z, x, y, px, INK))
+        n = 20; sw = bw / n; by = y + 7 * px + 20
+        lit = "".join(f'<rect x="{x+i*sw:.1f}" y="{by}" width="{sw-3:.1f}" height="16" fill="{GREEN}"/>' for i in range(n) if lo <= (i + .5) / n < hi)
+        b += [f'<rect x="{x+i*sw:.1f}" y="{by}" width="{sw-3:.1f}" height="16" fill="{"#2c8a53" if (i + .5) / n < lo else "#161d2b"}"/>' for i in range(n) if not lo <= (i + .5) / n < hi]
+        b += [glow(lit, .9), t(x, by + 46, lab, NOTE, INK, 600), t(x, by + 71, "up from " + a)]
+        if m and k < 2: y += 7 * px + 20 + 71 + 40
+    b.insert(0, GL)
+    H = by + 71 + pad
+    save(fn("experience", m), svg(W, H, card(W, H) + "".join(b), "Experience. HDFC Life, Generative AI intern, June to August 2025: top-1 accuracy 44% to 71%, top-3 76% to 96.8%, rarest-class F1 0.17 to 0.84."))
 
 def link_badge(fname, label, logo, w):
-    H = 40
-    b = [f'<rect x=".5" y=".5" width="{w-1}" height="{H-1}" rx="8" fill="{CARD}" stroke="{LINE}"/>', logo]
-    b.append(f'<text x="44" y="25" class="s" font-size="14" font-weight="600" fill="{INK}">{esc(label)}</text>')
+    H = 48
+    b = [f'<rect x="1" y="1" width="{w-2}" height="{H-2}" rx="10" fill="{CARD}" stroke="{INK}" stroke-width="2"/><g transform="translate(4,4)">{logo}</g>']
+    b.append(f'<text x="50" y="31" class="s" font-size="19" font-weight="700" fill="{INK}">{esc(label)}</text>')
     save(fname, svg(w, H, "".join(b), label))
 
 def badges():
-    link_badge("l-branchglance.svg", "Branchglance " + BG_TAG, icon_tile(12, 9, 22), 226)
     li = (f'<rect x="12" y="9" width="22" height="22" rx="4" fill="#0A66C2"/>'
           f'<rect x="16" y="17" width="3" height="10" fill="#fff"/><rect x="16" y="12.5" width="3" height="3" fill="#fff"/>'
           f'<path d="M21 17h3v1.4c.6-1 1.6-1.6 3-1.6 2.2 0 3 1.4 3 3.6V27h-3v-5.8c0-1.2-.4-1.8-1.4-1.8s-1.6.7-1.6 1.9V27h-3z" fill="#fff"/>')
-    link_badge("l-linkedin.svg", "LinkedIn", li, 118)
-    em = (f'<rect x="12" y="12" width="22" height="16" rx="2" fill="none" stroke="{GREEN}" stroke-width="2"/>'
-          f'<path d="M13 13l10 8 10-8" fill="none" stroke="{GREEN}" stroke-width="2"/>')
-    link_badge("l-email.svg", "Email", em, 98)
+    link_badge("l-linkedin.svg", "LinkedIn", li, 146)
+    em = (f'<rect x="12" y="12" width="22" height="16" rx="2" fill="none" stroke="{INK}" stroke-width="2"/>'
+          f'<path d="M13 13l10 8 10-8" fill="none" stroke="{INK}" stroke-width="2"/>')
+    link_badge("l-email.svg", "Email", em, 120)
 
-hero(); signal(); featured(); experience(); badges()
+hero(); badges()
 
 def bust_cache():
     """Version each README image by content hash so browsers and GitHub fetch changed panels."""
@@ -505,20 +538,21 @@ def bust_cache():
         return
     text = open(readme, encoding="utf-8").read()
     def repl(m):
-        name = m.group(1)
+        name = m.group(2)
         f = os.path.join(OUT, name)
         if not os.path.exists(f):
             return m.group(0)
         v = hashlib.sha1(open(f, "rb").read()).hexdigest()[:8]
-        return f'src="assets/{name}?v={v}"'
-    new = re.sub(r'src="assets/([\w.-]+\.svg)(?:\?v=[0-9a-f]+)?"', repl, text)
+        return f'{m.group(1)}="assets/{name}?v={v}"'
+    new = re.sub(r'(src|srcset)="assets/([\w.-]+\.svg)(?:\?v=[0-9a-f]+)?"', repl, text)
     if new != text:
         open(readme, "w", encoding="utf-8", newline=chr(10)).write(new)
 
-header("h-projects.svg", "PROJECTS"); header("h-experience.svg", "EXPERIENCE")
-pcard("p-demistifi.svg", "de-mistifi", "de-mistifi", "Turns long chat exports into a record of what got decided, what broke, and why.", 1)
-pcard("p-visotonics.svg", "visotonics3d", "visotonics3d", "Scroll-driven WebGL site for a vision-AI industrial inspection company.", 3, True)
-pcard("p-smartalexa.svg", "smartalexa", "smartalexa", "Local-first voice assistant that runs on my own machine.", 2)
-pcard("p-jobangel.svg", "jobangel", "jobangel", "Finds startups and drafts personalised internship outreach with RAG.", 4, True)
+for m in (False, True):
+    experience(m); featured(m); signal(m)
+    pcard("p-soundcanvas", "SoundCanvas", "Type a feeling and AI music follows it live, on a laptop GPU.", m, tech="PyTorch")
+    pcard("p-feverdream", "Fever Dream", "A playable world model: a 33M diffusion transformer draws every frame.", m, True, tech="PyTorch")
+    pcard("p-demistifi", "de-mistifi", "Turns long chat exports into a record of what got decided, what broke, and why.", m)
+    pcard("p-visotonics", "visotonics3d", "Scroll-driven WebGL site for a vision-AI industrial inspection company.", m, True)
 print("ok", TOTAL, COMMITS, PRS, cur, best, STARS, NREPOS)
 bust_cache()

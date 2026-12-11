@@ -1,18 +1,18 @@
-<a href="https://github.com/apratxxm"><img src="assets/hero.svg?v=018625f7" width="100%" alt="Apratim Pandey. I build tools for AI coding agents and work on retrieval, evaluation and project memory."></a>
+<p><a href="https://github.com/apratxxm"><picture><source media="(max-width: 600px)" srcset="assets/hero-m.svg?v=86f304f7"><img src="assets/hero.svg?v=95fa4a13" width="100%" alt="Apratim Pandey. I build tools for AI coding agents and work on retrieval, evaluation and project memory. Open to AI/ML and software roles. CS at Manipal Jaipur, class of 2027."></picture></a></p>
 
-<img src="assets/signal.svg?v=9a9e63d0" width="100%" alt="Signal run: a pixel ship flies across my real contribution grid">
+<p><a href="https://www.linkedin.com/in/apratimpandey"><img src="assets/l-linkedin.svg?v=71b8bb06" height="48" alt="LinkedIn"></a>&nbsp;&nbsp;&nbsp;<a href="mailto:apratxmwork@gmail.com"><img src="assets/l-email.svg?v=261edcfd" height="48" alt="Email"></a></p>
 
-<img src="assets/h-projects.svg?v=b3c24db1" width="100%" alt="Projects">
+<br>
 
-<a href="https://github.com/apratxxm/branchglance"><img src="assets/branchglance.svg?v=2f6baa98" width="100%" alt="Building now: Branchglance, an always-on-top widget for Codex and Claude Code agents"></a>
+<p><picture><source media="(max-width: 600px)" srcset="assets/experience-m.svg?v=fb1628e7"><img src="assets/experience.svg?v=e84728a7" width="100%" alt="Experience. HDFC Life, Generative AI intern, June to August 2025: top-1 accuracy 44% to 71%, top-3 76% to 96.8%, rarest-class F1 0.17 to 0.84"></picture></p>
 
-<p>
-<a href="https://github.com/apratxxm/de-mistifi"><img src="assets/p-demistifi.svg?v=6d53e7a1" width="50%" alt="de-mistifi"></a><a href="https://github.com/apratxxm/visotonics3d"><img src="assets/p-visotonics.svg?v=dbb30818" width="50%" alt="visotonics3d"></a>
-<a href="https://github.com/apratxxm/smartalexa"><img src="assets/p-smartalexa.svg?v=e81b206f" width="50%" alt="smartalexa"></a><a href="https://github.com/apratxxm/jobangel"><img src="assets/p-jobangel.svg?v=15f6de60" width="50%" alt="jobangel"></a>
-</p>
+<br>
 
-<img src="assets/h-experience.svg?v=9a4f4007" width="100%" alt="Experience">
+<p><a href="https://github.com/apratxxm/branchglance"><picture><source media="(max-width: 600px)" srcset="assets/branchglance-m.svg?v=943593de"><img src="assets/branchglance.svg?v=cd2277d6" width="100%" alt="Projects. Branchglance: an always-on-top widget for Codex and Claude Code agents"></picture></a></p>
 
-<img src="assets/experience.svg?v=f6d4d08e" width="100%" alt="HDFC Life, Generative AI intern: Top-1 accuracy 44% to 71%">
+<p><picture><source media="(max-width: 600px)" srcset="assets/p-soundcanvas-m.svg?v=ad4fe8d5"><img src="assets/p-soundcanvas.svg?v=74f8e7bd" width="50%" alt="SoundCanvas: type a feeling and AI music follows it live"></picture><picture><source media="(max-width: 600px)" srcset="assets/p-feverdream-m.svg?v=0fa947b9"><img src="assets/p-feverdream.svg?v=49196bbe" width="50%" alt="Fever Dream: a playable world model drawn by a diffusion transformer"></picture>
+<a href="https://github.com/apratxxm/de-mistifi"><picture><source media="(max-width: 600px)" srcset="assets/p-demistifi-m.svg?v=dd7c86f0"><img src="assets/p-demistifi.svg?v=2f85ec08" width="50%" alt="de-mistifi"></picture></a><a href="https://github.com/apratxxm/visotonics3d"><picture><source media="(max-width: 600px)" srcset="assets/p-visotonics-m.svg?v=bd5c55dd"><img src="assets/p-visotonics.svg?v=05c2bd06" width="50%" alt="visotonics3d"></picture></a></p>
 
-<p align="center"><a href="https://github.com/apratxxm/branchglance/releases/latest"><img src="assets/l-branchglance.svg?v=cd7555f1" height="40" alt="Branchglance alpha"></a>&nbsp;&nbsp;<a href="https://www.linkedin.com/in/apratimpandey"><img src="assets/l-linkedin.svg?v=e36e11bc" height="40" alt="LinkedIn"></a>&nbsp;&nbsp;<a href="mailto:apratxmwork@gmail.com"><img src="assets/l-email.svg?v=90a9dd45" height="40" alt="Email"></a></p>
+<br>
+
+<p><picture><source media="(max-width: 600px)" srcset="assets/signal-m.svg?v=c6bbff37"><img src="assets/signal.svg?v=2d8c94f9" width="100%" alt="Flight path: a pixel ship flies across the last 6 months of my contributions"></picture></p>
