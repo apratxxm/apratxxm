@@ -116,7 +116,7 @@ def t(x, y, s, size=None, fill=DIM, w=400, anchor="start"):
 
 def size(m):
     global NAME, LEAD, BODY, NOTE
-    NAME, LEAD, BODY, NOTE = (38, 27, 20, 18) if m else (46, 30, 20, 18)
+    NAME, LEAD, BODY, NOTE = (34, 27, 20, 18) if m else (46, 30, 20, 18)
     return (SLIM, PAD_M) if m else (WIDE, PAD)
 
 def fn(name, m):
@@ -176,6 +176,15 @@ def sig_path_d(grid, ox, oy, cell):
             else:
                 c += 1
     return "".join(d)
+
+LOGO_IN = ('<rect x="12" y="9" width="22" height="22" rx="4" fill="#0A66C2"/><rect x="16" y="17" width="3" height="10" fill="#fff"/><rect x="16" y="12.5" width="3" height="3" fill="#fff"/>'
+           '<path d="M21 17h3v1.4c.6-1 1.6-1.6 3-1.6 2.2 0 3 1.4 3 3.6V27h-3v-5.8c0-1.2-.4-1.8-1.4-1.8s-1.6.7-1.6 1.9V27h-3z" fill="#fff"/>')
+LOGO_MAIL = f'<rect x="12" y="12" width="22" height="16" rx="2" fill="none" stroke="{INK}" stroke-width="2"/><path d="M13 13l10 8 10-8" fill="none" stroke="{INK}" stroke-width="2"/>'
+
+def chip(x, y, w, label, logo):
+    """A 48 px link button. With no label (phones) it is just the logo."""
+    out = f'<rect x="{x+1}" y="{y+1}" width="{w-2}" height="46" rx="10" fill="{CARD}" stroke="{INK}" stroke-width="2"/><g transform="translate({x+(6 if label else w/2-23)},{y+4})">{logo}</g>'
+    return out + (t(x + 54, y + 31, label, BODY, INK, 700) if label else "")
 
 def hero():
     W, H, RH = 840, 562, 400
@@ -311,11 +320,11 @@ def hero():
         w, pad = size(m)
         rh = 290 if m else RH          # the phone gets a closer crop of the room
         view = "240 0 580 400" if m else f"0 0 {W} {RH}"
-        lines = wrap("I build tools for AI coding agents and work on retrieval, evaluation and project memory.", 31 if m else 60)
-        y = rh + (58 if m else 70)
-        c = [t(pad, y, "Apratim Pandey", NAME, INK, 800)]
-        y += 42 if m else 46
-        c += [t(pad, y + k * 32, l, 24 if not m else 22, INK) for k, l in enumerate(lines)]
+        lines = wrap("I build tools for AI coding agents and work on retrieval, evaluation and project memory.", 27 if m else 56)
+        ya = rh + (84 if m else 96)    # where the second button starts
+        c = [t(pad, rh + (58 if m else 72), "Apratim Pandey", NAME, INK, 800)]
+        y = ya + 22
+        c += [t(pad, y + k * 32, l, 22 if m else 24, INK) for k, l in enumerate(lines)]
         y += len(lines) * 32 + 12
         c.append(t(pad, y, "Open to AI/ML and software roles", BODY, GREEN, 700))
         if m:
@@ -323,10 +332,19 @@ def hero():
         else:
             c.append(t(w - pad, y, "CS at Manipal Jaipur, class of 2027", BODY, anchor="end"))
         h = y + pad
-        body = (f'{GL}<clipPath id="o"><rect width="{w}" height="{h}" rx="12"/></clipPath><g clip-path="url(#o)"><rect width="{w}" height="{h}" fill="{CARD}"/>'
-                f'<svg width="{w}" height="{rh}" viewBox="{view}">{room}</svg>{"".join(c)}</g>'
-                f'<rect x=".5" y=".5" width="{w-1}" height="{h-1}" rx="12" fill="none" stroke="{LINE}"/>')
-        save(fn("hero", m), svg(w, h, body, f"Apratim Pandey. {' '.join(lines)} Open to AI/ML and software roles. Pixel room with a monitor showing {TOTAL:,} contributions, {STARS} stars, {NREPOS} repos, best run {best} days.", style))
+        bw = 56 if m else 164
+        c += [chip(w - pad - bw, ya - 64, bw, "" if m else "LinkedIn", LOGO_IN), chip(w - pad - bw, ya, bw, "" if m else "Email", LOGO_MAIL)]
+        frame = f'<rect x=".5" y=".5" width="{w-1}" height="{h-1}" rx="12" fill="none" stroke="{LINE}"/>'
+        base = f'<rect width="{w}" height="{h}" rx="12" fill="{CARD}"/>'
+        lx = w * 3 // 4
+        about = f"Apratim Pandey. {' '.join(lines)} Open to AI/ML and software roles."
+        room_svg = f'<clipPath id="o"><rect width="{w}" height="{h}" rx="12"/></clipPath><g clip-path="url(#o)"><svg width="{w}" height="{rh}" viewBox="{view}">{room}</svg></g>'
+        for name, box, body, label, st in (
+            ("hero", (0, 0, w, rh), base + room_svg + frame, f"Pixel room with a monitor showing {TOTAL:,} contributions, {STARS} stars, {NREPOS} repos, best run {best} days.", style),
+            ("hero-name", (0, rh, lx, ya - rh), None, about, ""), ("hero-linkedin", (lx, rh, w - lx, ya - rh), None, "LinkedIn", ""),
+            ("hero-pitch", (0, ya, lx, h - ya), None, about, ""), ("hero-email", (lx, ya, w - lx, h - ya), None, "Email", "")):
+            one = svg(box[2], box[3], body or base + "".join(c) + frame, label, st)
+            save(fn(name, m), one.replace(f'viewBox="0 0 {box[2]} {box[3]}"', 'viewBox="%d %d %d %d" preserveAspectRatio="none"' % box, 1))
 
 
 # ================= 3. SIGNAL RUN =================
@@ -521,22 +539,7 @@ def experience(m):
     H = by + 71 + pad
     save(fn("experience", m), svg(W, H, card(W, H) + "".join(b), "Experience. HDFC Life, Generative AI intern, June to August 2025: top-1 accuracy 44% to 71%, top-3 76% to 96.8%, rarest-class F1 0.17 to 0.84."))
 
-def link_badge(fname, label, logo, w):
-    H = 48
-    b = [f'<rect x="1" y="1" width="{w-2}" height="{H-2}" rx="10" fill="{CARD}" stroke="{INK}" stroke-width="2"/><g transform="translate(4,4)">{logo}</g>']
-    b.append(f'<text x="50" y="31" class="s" font-size="19" font-weight="700" fill="{INK}">{esc(label)}</text>')
-    save(fname, svg(w, H, "".join(b), label))
-
-def badges():
-    li = (f'<rect x="12" y="9" width="22" height="22" rx="4" fill="#0A66C2"/>'
-          f'<rect x="16" y="17" width="3" height="10" fill="#fff"/><rect x="16" y="12.5" width="3" height="3" fill="#fff"/>'
-          f'<path d="M21 17h3v1.4c.6-1 1.6-1.6 3-1.6 2.2 0 3 1.4 3 3.6V27h-3v-5.8c0-1.2-.4-1.8-1.4-1.8s-1.6.7-1.6 1.9V27h-3z" fill="#fff"/>')
-    link_badge("l-linkedin.svg", "LinkedIn", li, 146)
-    em = (f'<rect x="12" y="12" width="22" height="16" rx="2" fill="none" stroke="{INK}" stroke-width="2"/>'
-          f'<path d="M13 13l10 8 10-8" fill="none" stroke="{INK}" stroke-width="2"/>')
-    link_badge("l-email.svg", "Email", em, 120)
-
-hero(); badges()
+hero()
 
 def bust_cache():
     """Version each README image by content hash so browsers and GitHub fetch changed panels."""
