@@ -427,6 +427,14 @@ def icon_tile(x, y, size):
     inner = re.sub(r"<title>.*?</title>", "", inner)
     return f'<svg x="{x}" y="{y}" width="{size}" height="{size}" viewBox="0 0 196.4694 196.4694">{inner}</svg>'
 
+def lockup(x, y, h):
+    """Mark and name on one line. No tile: it is black on black, so it only reads as a stray gap."""
+    inner = re.search(r"<g .*?</g>", brand_inner("icon-tile.svg"), re.S).group(0)
+    mw = h * 196.4694 / 169.2452
+    wh = h * .91; cap = wh * 178 / 228      # the letters above the baseline, centred on the mark
+    return (f'<svg x="{x}" y="{y}" width="{mw:.1f}" height="{h}" viewBox="0 0 196.4694 169.2452">{inner}</svg>'
+            + wordmark(x + mw + 12, round(y + (h - cap) / 2, 1), wh)[0])
+
 def wordmark(x, y, h):
     t = brand_inner("wordmark.svg")
     path = re.search(r"<path .*?/>", t, re.S).group(0)
@@ -434,7 +442,7 @@ def wordmark(x, y, h):
     return f'<svg x="{x}" y="{y}" width="{w:.1f}" height="{h}" viewBox="0 0 1609 228">{path}</svg>', w
 
 # Branchglance's README images sit on a wallpaper. Cut to the app itself; an unknown size is used whole.
-CROP = {("widget.png", (1920, 1240)): (233, 0, 1687, 1092)}
+CROP = {("widget.png", (1920, 1240)): (233, 0, 1687, 1092), ("widget.png", (912, 702)): (36, 36, 876, 665)}
 
 def shot(fname, w, h, crop_h_ratio):
     live = {"widget.png": "docs/images/widget.png"}.get(fname)
@@ -463,13 +471,12 @@ def featured(m):
     W, pad = size(m)
     r = REPOS["branchglance"]
     head, top = heading("PROJECTS", m)
-    ic, wh = (48, 34) if m else (52, 33)
-    b = [icon_tile(pad, top, ic)]
-    b.append(wordmark(pad + ic + 14, top + 7, wh)[0] if m else wordmark(pad, top + ic + 16, wh)[0])
-    y = top + ic + (38 if m else 90)
-    for l in wrap("An always-on-top widget that shows every Codex and Claude Code agent, which ones need you, and how much usage limit is left.", 37 if m else 22):
+    ic = 34
+    b = [lockup(pad, top, ic)]
+    y = top + ic + (42 if m else 48)
+    for l in wrap("An always-on-top widget that shows every Codex and Claude Code agent, which ones need you, and how much usage limit is left.", 37 if m else 26):
         b.append(t(pad, y, l, BODY, INK)); y += 27
-    iw = W - 2 * pad if m else 508      # about the widget's real size
+    iw = W - 2 * pad if m else 480      # about the widget's real size
     ih = round(iw * .751); ix = W - pad - iw; iy = y + 4 if m else top
     by = iy + ih + 20 if m else iy + ih - 44
     meta = f"{BG_TAG}, {r['stargazerCount']} stars"
@@ -477,7 +484,7 @@ def featured(m):
         b += [button(pad, by, 216, "View on GitHub"), t(pad, by + 72, meta)]
         H = by + 72 + pad
     else:
-        b += [t(pad, by - 16, meta), button(pad, by, 226, "View on GitHub")]
+        b += [t(pad, by - 16, meta), button(pad, by, 230, "View on GitHub")]
         H = iy + ih + pad
     a = shot("widget.png", iw, ih, ih / iw)
     b.append(f'<clipPath id="ic"><rect x="{ix}" y="{iy}" width="{iw}" height="{ih}" rx="8"/></clipPath><image x="{ix}" y="{iy}" width="{iw}" height="{ih}" href="data:image/jpeg;base64,{a}" clip-path="url(#ic)"/>'
