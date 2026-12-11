@@ -2,7 +2,7 @@
 
 Read this before changing the README or `build.py`.
 
-**Order:** room with name, pitch and links, Experience, Projects, Flight Path. Proof before decoration.
+**Order:** name, pitch and links, the room, Experience, Projects, Flight Path. Proof before decoration.
 
 - **Text:** name 46, lead lines 30, pitch 24, what you read 20, notes 18 px. **Nothing readable goes under 18.**
 - **Contrast:** white on near-black `#06080e`. The quietest grey is `#b9c4d6`.
@@ -14,4 +14,4 @@ Read this before changing the README or `build.py`.
 - **Space:** 32 px inside big panels, 28 in cards, 24 on phones. One left edge.
 - **Phones:** every panel has a 420 px version (`-m.svg`).
 - **Never:** dots or "·" between words, labels above a heading, boxes inside a panel, pills, dashed lines, icons that mean nothing, a third font.
-- **The intro card is five images** so its two buttons can link. They must stay touching in the README: no spaces or line breaks between them.
+- **The intro card is seven images** so its three buttons can link. They must stay touching in the README: no spaces or line breaks between them.

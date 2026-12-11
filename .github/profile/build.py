@@ -180,6 +180,7 @@ def sig_path_d(grid, ox, oy, cell):
 LOGO_IN = ('<rect x="12" y="9" width="22" height="22" rx="4" fill="#0A66C2"/><rect x="16" y="17" width="3" height="10" fill="#fff"/><rect x="16" y="12.5" width="3" height="3" fill="#fff"/>'
            '<path d="M21 17h3v1.4c.6-1 1.6-1.6 3-1.6 2.2 0 3 1.4 3 3.6V27h-3v-5.8c0-1.2-.4-1.8-1.4-1.8s-1.6.7-1.6 1.9V27h-3z" fill="#fff"/>')
 LOGO_MAIL = f'<rect x="12" y="12" width="22" height="16" rx="2" fill="none" stroke="{INK}" stroke-width="2"/><path d="M13 13l10 8 10-8" fill="none" stroke="{INK}" stroke-width="2"/>'
+LOGO_CV = f'<path d="M15 9h11l6 6v16H15z" fill="none" stroke="{INK}" stroke-width="2"/><path d="M19 19h9M19 23h9M19 27h6" stroke="{INK}" stroke-width="2"/>'
 
 def chip(x, y, w, label, logo):
     """A 48 px link button. With no label (phones) it is just the logo."""
@@ -320,29 +321,30 @@ def hero():
         w, pad = size(m)
         rh = 290 if m else RH          # the phone gets a closer crop of the room
         view = "240 0 580 400" if m else f"0 0 {W} {RH}"
-        lines = wrap("I build tools for AI coding agents and work on retrieval, evaluation and project memory.", 27 if m else 56)
-        ya = rh + (84 if m else 96)    # where the second button starts
-        c = [t(pad, rh + (58 if m else 72), "Apratim Pandey", NAME, INK, 800)]
-        y = ya + 22
+        lines = (["Applied AI engineer.", "I fine-tune models, build", "LLM tools and measure", "whether they work."] if m else
+                 ["Applied AI engineer. I fine-tune models, build", "LLM tools and measure whether they work."])
+        c = [t(pad, 58 if m else 70, "Apratim Pandey", NAME, INK, 800)]
+        y = 102 if m else 114
         c += [t(pad, y + k * 32, l, 22 if m else 24, INK) for k, l in enumerate(lines)]
-        y += len(lines) * 32 + 12
-        c.append(t(pad, y, "Open to AI/ML and software roles", BODY, GREEN, 700))
-        if m:
-            y += 30; c.append(t(pad, y, "CS at Manipal Jaipur, class of 2027", BODY))
-        else:
-            c.append(t(w - pad, y, "CS at Manipal Jaipur, class of 2027", BODY, anchor="end"))
-        h = y + pad
+        y += len(lines) * 32 + 8
+        c += [t(pad, y, "Open to AI/ML and software roles", BODY, GREEN, 700), t(pad, y + 30, "CS at Manipal Jaipur, class of 2027", BODY)]
+        ih = y + 30 + pad              # the intro ends here and the room starts
+        h = ih + rh
         bw = 56 if m else 164
-        c += [chip(w - pad - bw, ya - 64, bw, "" if m else "LinkedIn", LOGO_IN), chip(w - pad - bw, ya, bw, "" if m else "Email", LOGO_MAIL)]
+        by = [24, 92, 160] if m else [32, 100, 168]
+        bx = w - pad - bw
+        c += [chip(bx, by[0], bw, "" if m else "Resume", t(17, 26, "CV", BODY, INK, 700, "start").replace('x="17"', 'x="23" text-anchor="middle"').replace(' text-anchor="start"', "") if m else LOGO_CV),
+              chip(bx, by[1], bw, "" if m else "LinkedIn", LOGO_IN), chip(bx, by[2], bw, "" if m else "Email", LOGO_MAIL)]
         frame = f'<rect x=".5" y=".5" width="{w-1}" height="{h-1}" rx="12" fill="none" stroke="{LINE}"/>'
         base = f'<rect width="{w}" height="{h}" rx="12" fill="{CARD}"/>'
         lx = w * 3 // 4
-        about = f"Apratim Pandey. {' '.join(lines)} Open to AI/ML and software roles."
-        room_svg = f'<clipPath id="o"><rect width="{w}" height="{h}" rx="12"/></clipPath><g clip-path="url(#o)"><svg width="{w}" height="{rh}" viewBox="{view}">{room}</svg></g>'
+        y1, y2 = by[1] - 10, by[2] - 10
+        room_svg = f'<clipPath id="o"><rect width="{w}" height="{h}" rx="12"/></clipPath><g clip-path="url(#o)"><svg y="{ih}" width="{w}" height="{rh}" viewBox="{view}">{room}</svg></g>'
         for name, box, body, label, st in (
-            ("hero", (0, 0, w, rh), base + room_svg + frame, f"Pixel room with a monitor showing {TOTAL:,} contributions, {STARS} stars, {NREPOS} repos, best run {best} days.", style),
-            ("hero-name", (0, rh, lx, ya - rh), None, about, ""), ("hero-linkedin", (lx, rh, w - lx, ya - rh), None, "LinkedIn", ""),
-            ("hero-pitch", (0, ya, lx, h - ya), None, about, ""), ("hero-email", (lx, ya, w - lx, h - ya), None, "Email", "")):
+            ("hero-name", (0, 0, lx, y1), None, "Apratim Pandey", ""), ("hero-resume", (lx, 0, w - lx, y1), None, "Resume", ""),
+            ("hero-pitch", (0, y1, lx, y2 - y1), None, " ".join(lines), ""), ("hero-linkedin", (lx, y1, w - lx, y2 - y1), None, "LinkedIn", ""),
+            ("hero-roles", (0, y2, lx, ih - y2), None, "Open to AI/ML and software roles. CS at Manipal Jaipur, class of 2027.", ""), ("hero-email", (lx, y2, w - lx, ih - y2), None, "Email", ""),
+            ("hero", (0, ih, w, rh), base + room_svg + frame, f"Pixel room with a monitor showing {TOTAL:,} contributions, {STARS} stars, {NREPOS} repos, best run {best} days.", style)):
             one = svg(box[2], box[3], body or base + "".join(c) + frame, label, st)
             save(fn(name, m), one.replace(f'viewBox="0 0 {box[2]} {box[3]}"', 'viewBox="%d %d %d %d" preserveAspectRatio="none"' % box, 1))
 
@@ -405,7 +407,6 @@ def arrow(x, y, col=DIM):
 # ================= 5. project cards =================
 # 12x12 icons, one per project, each a picture of what it does
 ICONS = {
- "de-mistifi": ("#22d3ee", "............ .##########. ############ ##......#### ############ ##.....##### ############ ##...####### ############ .##########. ...###...... ...##......."),
  "SoundCanvas": ("#fbbf24", "............ ......##.... ......##.... ...##.##.... ...##.##.##. ...##.##.##. ##.##.##.##. ##.##.##.##. ##.##.##.##. ##.##.##.##. ##.##.##.##. ............"),
  "Fever Dream": ("#fb7185", "............ ............ ..########.. .##########. ###.####.### ##...###..## ###.####.### ############ ####....#### ###......### .##......##. ............"),
  "visotonics3d": ("#a78bfa", ".....##..... ...##..##... .##......##. #.##....##.# #...####...# #.....#....# #.....#....# #.....#....# .##...#..##. ...##.###... .....##..... ............"),
@@ -416,12 +417,14 @@ def icon(repo, x, y, px):
     d = "".join(f"M{x+c*px:g} {y+r*px:g}h{px}v{px}h-{px}z" for r, row in enumerate(rows.split()) for c, ch in enumerate(row) if ch == "#")
     return col, f'<path d="{d}" fill="{col}" shape-rendering="crispEdges"/>'
 
-def pcard(name, title, desc, m, right=False, tech=""):
+def pcard(name, title, desc, m, right=False, tech="", wide=False):
     """A public repo gets an arrow. Work that is not public says so and gets no link."""
     size(m)
     full, gap, pad = (210, 6, 15) if m else (420, 8, 28)
     W = full - gap; px = 3 if m else 4; isz = px * 12
     H = 264 if m else 222
+    if wide:
+        W = full = SLIM if m else WIDE; H = 185 if m else 198
     r = REPOS.get(title)
     col, ic = icon(title, pad, pad, px)
     y = pad + isz + 36
@@ -430,7 +433,7 @@ def pcard(name, title, desc, m, right=False, tech=""):
     if r:
         b.append(arrow(W - pad - 17, pad + 4, INK))
     b.append(t(pad, H - pad, meta if r else ("not public yet" if m else meta + ", not public yet")))
-    b += [t(pad, y + 28 + j * 24, l, NOTE, "#e3e9f2") for j, l in enumerate(wrap(desc, 21 if m else 42))]
+    b += [t(pad, y + 28 + j * 24, l, NOTE, "#e3e9f2") for j, l in enumerate(wrap(desc, (46 if m else 90) if wide else (21 if m else 42)))]
     save(fn(name, m), svg(full, H + 2 * gap, f'<g transform="translate({gap if right else 0},0)">' + "".join(b) + "</g>", f"{title}: {desc}"))
 
 LAV = "#B9ADF5"; PAPER = "#F2F0EA"
@@ -462,6 +465,19 @@ def wordmark(x, y, h):
 # Branchglance's README images sit on a wallpaper. Cut to the app itself; an unknown size is used whole.
 CROP = {("widget.png", (1920, 1240)): (233, 0, 1687, 1092), ("widget.png", (912, 702)): (36, 36, 876, 665)}
 
+def mat(im):
+    """The box inside a plain-coloured frame around a screenshot, or None. Keeps a resized screenshot from showing its frame."""
+    W, H = im.size
+    px, c = im.load(), im.getpixel((6, H // 2))
+    def run(at, n):
+        k = 6
+        while k < n // 4 and at(k) == c:
+            k += 1
+        return k
+    l, r = run(lambda k: px[k, H // 2], W), run(lambda k: px[W - 1 - k, H // 2], W)
+    u, d = run(lambda k: px[W // 2, k], H), run(lambda k: px[W // 2, H - 1 - k], H)
+    return (l, u, W - r, H - d) if min(l, r, u, d) > 12 and max(l, r, u, d) < min(W, H) // 8 else None
+
 def shot(fname, w, h, crop_h_ratio):
     live = {"widget.png": "docs/images/widget.png"}.get(fname)
     im = None
@@ -473,7 +489,7 @@ def shot(fname, w, h, crop_h_ratio):
             print("screenshot fallback:", fname, exc)
     if im is None:
         im = Image.open(os.path.join(SRC, fname)).convert("RGB")
-    box = CROP.get((fname, im.size))
+    box = CROP.get((fname, im.size)) or mat(im)
     if box:
         im = im.crop(box)
     ch = int(im.width * crop_h_ratio)
@@ -562,7 +578,6 @@ for m in (False, True):
     experience(m); featured(m); signal(m)
     pcard("p-soundcanvas", "SoundCanvas", "Type a feeling and AI music follows it live, on a laptop GPU.", m, tech="PyTorch")
     pcard("p-feverdream", "Fever Dream", "A playable world model: a 33M diffusion transformer draws every frame.", m, True, tech="PyTorch")
-    pcard("p-demistifi", "de-mistifi", "Turns long chat exports into a record of what got decided, what broke, and why.", m)
-    pcard("p-visotonics", "visotonics3d", "Scroll-driven WebGL site for a vision-AI industrial inspection company.", m, True)
+    pcard("p-visotonics", "visotonics3d", "Scroll-driven WebGL site for a vision-AI industrial inspection company.", m, wide=True)
 print("ok", TOTAL, COMMITS, PRS, cur, best, STARS, NREPOS)
 bust_cache()
