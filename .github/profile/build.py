@@ -409,7 +409,6 @@ def arrow(x, y, col=DIM):
 ICONS = {
  "SoundCanvas": ("#fbbf24", "............ ......##.... ......##.... ...##.##.... ...##.##.##. ...##.##.##. ##.##.##.##. ##.##.##.##. ##.##.##.##. ##.##.##.##. ##.##.##.##. ............"),
  "Fever Dream": ("#fb7185", "............ ............ ..########.. .##########. ###.####.### ##...###..## ###.####.### ############ ####....#### ###......### .##......##. ............"),
- "visotonics3d": ("#a78bfa", ".....##..... ...##..##... .##......##. #.##....##.# #...####...# #.....#....# #.....#....# #.....#....# .##...#..##. ...##.###... .....##..... ............"),
 }
 
 def icon(repo, x, y, px):
@@ -417,14 +416,12 @@ def icon(repo, x, y, px):
     d = "".join(f"M{x+c*px:g} {y+r*px:g}h{px}v{px}h-{px}z" for r, row in enumerate(rows.split()) for c, ch in enumerate(row) if ch == "#")
     return col, f'<path d="{d}" fill="{col}" shape-rendering="crispEdges"/>'
 
-def pcard(name, title, desc, m, right=False, tech="", wide=False):
+def pcard(name, title, desc, m, right=False, tech=""):
     """A public repo gets an arrow. Work that is not public says so and gets no link."""
     size(m)
     full, gap, pad = (210, 6, 15) if m else (420, 8, 28)
     W = full - gap; px = 3 if m else 4; isz = px * 12
     H = 264 if m else 222
-    if wide:
-        W = full = SLIM if m else WIDE; H = 185 if m else 198
     r = REPOS.get(title)
     col, ic = icon(title, pad, pad, px)
     y = pad + isz + 36
@@ -433,7 +430,7 @@ def pcard(name, title, desc, m, right=False, tech="", wide=False):
     if r:
         b.append(arrow(W - pad - 17, pad + 4, INK))
     b.append(t(pad, H - pad, meta if r else ("not public yet" if m else meta + ", not public yet")))
-    b += [t(pad, y + 28 + j * 24, l, NOTE, "#e3e9f2") for j, l in enumerate(wrap(desc, (46 if m else 90) if wide else (21 if m else 42)))]
+    b += [t(pad, y + 28 + j * 24, l, NOTE, "#e3e9f2") for j, l in enumerate(wrap(desc, 21 if m else 42))]
     save(fn(name, m), svg(full, H + 2 * gap, f'<g transform="translate({gap if right else 0},0)">' + "".join(b) + "</g>", f"{title}: {desc}"))
 
 LAV = "#B9ADF5"; PAPER = "#F2F0EA"
@@ -578,6 +575,5 @@ for m in (False, True):
     experience(m); featured(m); signal(m)
     pcard("p-soundcanvas", "SoundCanvas", "Type a feeling and AI music follows it live, on a laptop GPU.", m, tech="PyTorch")
     pcard("p-feverdream", "Fever Dream", "A playable world model: a 33M diffusion transformer draws every frame.", m, True, tech="PyTorch")
-    pcard("p-visotonics", "visotonics3d", "Scroll-driven WebGL site for a vision-AI industrial inspection company.", m, wide=True)
 print("ok", TOTAL, COMMITS, PRS, cur, best, STARS, NREPOS)
 bust_cache()
