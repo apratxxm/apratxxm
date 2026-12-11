@@ -15,3 +15,4 @@ Read this before changing the README or `build.py`.
 - **Phones:** every panel has a 420 px version (`-m.svg`).
 - **Never:** dots or "·" between words, labels above a heading, boxes inside a panel, pills, dashed lines, icons that mean nothing, a third font.
 - **The intro card is seven images** so its three buttons can link. They must stay touching in the README: no spaces or line breaks between them.
+- **The Branchglance animation is its own README's** (`docs/images/widget.svg`), fetched on every build. If it can't be fetched, the still screenshot shows.

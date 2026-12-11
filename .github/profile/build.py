@@ -273,8 +273,8 @@ def hero():
     b.append(f'<rect x="{mx+mw//2-9}" y="{my+mh}" width="18" height="{DY-my-mh-4}" fill="#2a2a33"/><rect x="{mx+mw//2-3}" y="{my+mh+6}" width="6" height="10" fill="#0b0b0f"/>')
     b.append(f'<path d="M{mx+mw//2-58} {DY}L{mx+mw//2-46} {DY-5}H{mx+mw//2+46}L{mx+mw//2+58} {DY}Z" fill="#1c1c22"/>')
     # monitor screen: stats
-    for k, (lab, val) in enumerate((("CONTRIBS", f"{TOTAL:,}"), ("BEST RUN", f"{best}D"), ("STARS", str(STARS)), ("REPOS", str(NREPOS)))):
-        cx = sx + sw // 4 + (k % 2) * (sw // 2); cy = sy + 14 + (k // 2) * 64
+    for k, (lab, val) in enumerate((("CONTRIBS", f"{TOTAL:,}"), ("REPOS", str(NREPOS)))):
+        cx = sx + sw // 2; cy = sy + 14 + k * 64
         b.append(ptext(val, cx - pw(val, 4) // 2, cy, 4, INK))
         b.append(ptext(lab, cx - pw(lab, 2) // 2, cy + 34, 2, DIM))
     b.append(f'<rect x="{sx}" y="{sy}" width="{sw}" height="{sh}" fill="url(#gloss)"/>')
@@ -344,7 +344,7 @@ def hero():
             ("hero-name", (0, 0, lx, y1), None, "Apratim Pandey", ""), ("hero-resume", (lx, 0, w - lx, y1), None, "Resume", ""),
             ("hero-pitch", (0, y1, lx, y2 - y1), None, " ".join(lines), ""), ("hero-linkedin", (lx, y1, w - lx, y2 - y1), None, "LinkedIn", ""),
             ("hero-roles", (0, y2, lx, ih - y2), None, "Open to AI/ML and software roles. CS at Manipal Jaipur, class of 2027.", ""), ("hero-email", (lx, y2, w - lx, ih - y2), None, "Email", ""),
-            ("hero", (0, ih, w, rh), base + room_svg + frame, f"Pixel room with a monitor showing {TOTAL:,} contributions, {STARS} stars, {NREPOS} repos, best run {best} days.", style)):
+            ("hero", (0, ih, w, rh), base + room_svg + frame, f"Pixel room with a monitor showing {TOTAL:,} contributions and {NREPOS} repos.", style)):
             one = svg(box[2], box[3], body or base + "".join(c) + frame, label, st)
             save(fn(name, m), one.replace(f'viewBox="0 0 {box[2]} {box[3]}"', 'viewBox="%d %d %d %d" preserveAspectRatio="none"' % box, 1))
 
@@ -494,6 +494,25 @@ def shot(fname, w, h, crop_h_ratio):
     buf = io.BytesIO(); im.save(buf, "JPEG", quality=82, optimize=True)
     return base64.b64encode(buf.getvalue()).decode()
 
+def film(x, y, w, h):
+    """Branchglance's own README animation, fetched live and placed over the screenshot slot. Returns (svg, css), or None to keep the still."""
+    try:
+        with urllib.request.urlopen("https://raw.githubusercontent.com/apratxxm/branchglance/master/docs/images/widget.svg", timeout=30) as resp:
+            src = resp.read().decode("utf-8")
+        head, css, body = re.fullmatch(r'(<svg [^>]*>)<style>(.*?)</style>(.*)</svg>\s*', src, re.S).groups()
+        vw, vh = map(float, re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', head).groups())
+        if re.search(r'<script|<foreignObject|\bon\w+=|href="(?!data:image/)|<style', body, re.I) or re.search(r'url\(|@import', css):
+            raise ValueError("unexpected content")
+    except Exception as exc:
+        print("animation fallback:", exc)
+        return None
+    mat = 24                                       # plain frame around the widget, left out here
+    body = re.sub(r'^<rect [^>]*/>', "", body)     # and its background
+    k = w / (vw - 2 * mat)
+    # Start on the open widget, so the first thing seen isn't an empty box.
+    css += ".film *{animation-delay:-2s!important}.still{display:none}@media (prefers-reduced-motion:reduce){.film{display:none}.still{display:inline}}"
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{CARD}"/><g clip-path="url(#ic)"><svg class="film" x="{x-mat*k:g}" y="{y+h/2-vh*k/2:g}" width="{vw*k:g}" height="{vh*k:g}" viewBox="0 0 {vw:g} {vh:g}">{body}</svg></g>', css)
+
 def button(x, y, w, label):
     return (f'<rect x="{x+1}" y="{y+1}" width="{w-2}" height="42" rx="9" fill="{CARD}" stroke="{INK}" stroke-width="2"/>'
             + t(x + 18, y + 28, label, NOTE, INK, 700) + arrow(x + w - 36, y + 14, INK))
@@ -518,11 +537,12 @@ def featured(m):
         b += [t(pad, by - 16, meta), button(pad, by, 230, "View on GitHub")]
         H = iy + ih + pad
     a = shot("widget.png", iw, ih, ih / iw)
-    b.append(f'<clipPath id="ic"><rect x="{ix}" y="{iy}" width="{iw}" height="{ih}" rx="8"/></clipPath><image x="{ix}" y="{iy}" width="{iw}" height="{ih}" href="data:image/jpeg;base64,{a}" clip-path="url(#ic)"/>'
+    mov = film(ix, iy, iw, ih)
+    b.append(f'<clipPath id="ic"><rect x="{ix}" y="{iy}" width="{iw}" height="{ih}" rx="8"/></clipPath>{mov[0] if mov else ""}<image class="still" x="{ix}" y="{iy}" width="{iw}" height="{ih}" href="data:image/jpeg;base64,{a}" clip-path="url(#ic)"/>'
              f'<rect x="{ix}" y="{iy}" width="{iw}" height="{ih}" rx="8" fill="none" stroke="{LINE}"/>')
     light = (f'<filter id="bl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="26"/></filter><clipPath id="pc"><rect x="1" y="1" width="{W-2}" height="{H-2}" rx="12"/></clipPath>'
              f'<g clip-path="url(#pc)"><g filter="url(#bl)"><rect x="{ix}" y="{iy}" width="{iw//2}" height="{ih}" rx="20" fill="#5b4dff" opacity=".75"/><rect x="{ix+iw//2}" y="{iy}" width="{iw//2}" height="{ih}" rx="20" fill="#ff7a2f" opacity=".6"/></g></g>')
-    save(fn("branchglance", m), svg(W, H, card(W, H) + light + head + "".join(b), "Projects. Branchglance, live agent visibility for Codex and Claude Code. Screenshot of the agent tree."))
+    save(fn("branchglance", m), svg(W, H, card(W, H) + light + head + "".join(b), "Projects. Branchglance, live agent visibility for Codex and Claude Code. Screenshot of the agent tree.", mov[1] if mov else ""))
 
 # ================= 6. experience HUD =================
 def experience(m):
@@ -533,10 +553,11 @@ def experience(m):
         out = [t(pad, y + 22, name, LEAD, INK, 700), t(pad, y + 54, role, BODY)]
         out.append(t(W - pad, y + 22, dates, NOTE, DIM, anchor="end"))
         y += 94
-        for l in wrap(line, 36 if m else 84):
+        for l in [l for part in line for l in wrap(part, 36 if m else 84)]:
             out.append(t(pad, y, l, BODY, INK)); y += 28
         return out, y
-    o, y = job(y, "HDFC Life", "Generative AI intern", "Jun to Aug 2025", "Built the intent classifier for an internal chatbot with a fine-tuned Sentence-BERT.")
+    o, y = job(y, "HDFC Life", "Generative AI intern", "Jun to Aug 2025", ("Built the intent classifier for an internal chatbot with a fine-tuned Sentence-BERT.",
+        "7 overlapping intents, 2,900 real queries. Fixed labels that were 20–40% wrong."))
     b += o
     y += 14; cw = (W - 2 * pad) / 3; px = 7
     for k, (a, z, lab, lo, hi) in enumerate((("44%", "71%", "Top-1 accuracy", .44, .71), ("76%", "96.8%", "Top-3 accuracy", .76, .968), ("0.17", "0.84", "Rarest-class F1", .17, .84))):
