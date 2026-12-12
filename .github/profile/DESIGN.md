@@ -1,18 +1,19 @@
-# Profile design rules
+# Profile design rules (blueprint)
 
-Read this before changing the README or `build.py`.
+Read this before changing the README or `build.py`. The global rules in the owner's design-rules file apply too; this file adds the exact values.
 
 **Order:** name, pitch and links, the room, Experience, Projects, Flight Path. Proof before decoration.
 
-- **Text:** name 46, lead lines 30, pitch 24, what you read 20, notes 18 px. **Nothing readable goes under 18.**
-- **Contrast:** white on near-black `#06080e`. The quietest grey is `#b9c4d6`.
-- **Light and dark mode:** no bare text on the page. Section headings sit inside their panel, so they're always on black.
-- **Glow is for three things:** the room, the HDFC gains and the Branchglance screenshot.
-- **Colour:** green is headings, "open to", scores and contributions. Gold is the hi-score. A project icon has its own colour; its card doesn't.
-- **Links:** a white edge or a pixel arrow. Work that isn't public says so.
-- **Branchglance is the biggest project.** Nothing under it may be louder.
-- **Space:** 32 px inside big panels, 28 in cards, 24 on phones. One left edge.
-- **Phones:** every panel has a 420 px version (`-m.svg`).
-- **Never:** dots or "·" between words, labels above a heading, boxes inside a panel, pills, dashed lines, icons that mean nothing, a third font.
+- **Style:** white line drawings on blueprint blue. Panels are `#0a2766` lit to `#12398f` in the middle, with a faint 16/80 px grid and one thin white edge.
+- **Colour only inside screens:** the Branchglance animation, the laptop's Claude Code window, the gold star on the monitor. Everything else is white or `#cdd8f6`.
+- **Two line weights:** outlines 2 px white, detail 1 px at 55%. Dimension lines 1 px at 40% with tick ends.
+- **Text, desktop:** 44 name and numbers, 26 pitch and company, 20 body, 18 notes. **Phones:** 36, 30, 23, 23, because 420 px panels are shown about 326 px wide; 23 lands at 18. Nothing readable under 18 as seen.
+- **Section titles:** line icon, a short rule, the title in wide capitals (20 px, spacing 4).
+- **Glow is for three things:** the signature, the HDFC gains, the Branchglance screen.
+- **The room** rests slightly exploded with dotted leader lines and assembles on an 11 s loop. Phones rest assembled and open briefly. Reduced motion shows it assembled. Phones crop it to the lamp, desk, monitor, laptop, shelf and dog.
+- **The monitor** leads with GitHub stars (gold star, bold number); total contributions sit smaller underneath.
+- **Experience:** each job is name, dates, role, then one-line points that fit the panel width. HDFC keeps its three gauges; jobs are split by a hairline.
+- **Links:** white-filled buttons with an arrow. Work that isn't public says so and has no link.
+- **Branchglance is the biggest project.** Its animation is fetched from its own README (`docs/images/widget.svg`) on every build; if that fails, the still shows.
+- **Never:** colour outside screens, dots between words, labels above a heading, a third line weight, a third font.
 - **The intro card is seven images** so its three buttons can link. They must stay touching in the README: no spaces or line breaks between them.
-- **The Branchglance animation is its own README's** (`docs/images/widget.svg`), fetched on every build. If it can't be fetched, the still screenshot shows.
