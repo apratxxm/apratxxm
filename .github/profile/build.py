@@ -637,7 +637,7 @@ def experience(m):
          "Experience. Visotonics, Founder's Office intern, June to August 2026: rebuilt visotonics.com with a multi-agent Claude Code workflow; built 8 Three.js scenes and cut 3D build time from 2.4 s to 0.5 s; built a Supabase partner portal with admin approval, row-level security and NDA signing. HDFC Life, Generative AI intern, June to August 2025: fine-tuned Sentence-BERT on 2,900 underwriting queries across 7 intents; top-1 accuracy 44% to 71%, top-3 76% to 96.8%, rarest-class F1 0.17 to 0.84; caught a 96.7% validation score that fell to 41% on unseen queries; hand-relabelled 1,200+ queries; still 70% accurate on under half the data."))
 
 # ---------- 3. projects ----------
-VIDEO_H = 735                                  # the Branchglance film is 840 x 735 (assets/branchglance-float.webp)
+VIDEO_H, VIDEO_H_M = 489, 684                                    # the Branchglance film is 840 x 489 (assets/branchglance-float.webp)
 
 def featured(m):
     """Branchglance as three touching images: title and copy, the film (a WebP made from the launch video), then meta and button."""
@@ -647,7 +647,7 @@ def featured(m):
     ic = 34
     desc = wrap3("An always-on-top widget that shows every Codex and Claude Code agent, which ones need you, and how much usage limit is left.", 31 if m else 70)
     lh = 30 if m else 28
-    vh = VIDEO_H * W / WIDE
+    vh = (VIDEO_H_M if m else VIDEO_H) * W / WIDE   # phones get a full-width copy so the widget stays readable
     ht = round(top + ic + 44 + (len(desc) - 1) * lh + (14 if m else 18))
     hf = 18 + 22 + 46 + pad
     H = round(ht + vh + hf)
@@ -661,8 +661,7 @@ def featured(m):
     for name, y0, h in (("branchglance", 0, ht), ("branchglance-foot", fy, H - fy)):
         one = svg(W, round(h), body, "Projects. Branchglance: an always-on-top widget for Codex and Claude Code agents." if y0 == 0 else f"{BG_TAG}, {r['stargazerCount']} stars. View on GitHub.")
         save(fn(name, m), one.replace(f'viewBox="0 0 {W} {round(h)}"', f'viewBox="0 {y0:g} {W} {round(h)}" preserveAspectRatio="none"', 1))
-    if not m:
-        print("featured geometry", W, H, ht, round(vh))
+    print("featured geometry", W, H, ht, round(vh))
 
 PICON = {
     "SoundCanvas": '<path d="M4 34V24M13 34V12M22 34V4M31 34V16M40 34V26"/><path d="M0 38h44" stroke-opacity=".55" stroke-width="1"/>',
