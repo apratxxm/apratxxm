@@ -638,41 +638,48 @@ def experience(m):
 
 # ---------- 3. projects ----------
 FILM_W, FILM_H = 480, 391                      # desktop: the widget film, drawn bottom-right next to the button
-FILM_ROW = FILM_H + 16                         # desktop film row (assets/branchglance-float.webp is 840 x FILM_ROW)
+FILM_TOP = 24                                  # space above the widget, under the heading
+FILM_ROW = FILM_TOP + FILM_H + 16              # desktop film row (assets/branchglance-float.webp is 840 x FILM_ROW)
 VIDEO_H_M = 684                                # phones: full-width copy (branchglance-float-m.webp, 840 x 684) so the widget stays readable
 
 def featured(m):
-    """Branchglance as three touching images: title and copy (SVG), the film (WebP from the launch video), then a foot (SVG).
-    Desktop: meta and button sit bottom-left inside the film row, level with the widget. Phones: film full width, meta and button below."""
+    """Branchglance as three touching images: heading (SVG), the film row (WebP from the launch video), then a foot (SVG).
+    Desktop: copy and button in a narrow left column baked into the film row, the widget film on the right.
+    Phones: heading, copy, film full width, button. The version and stars sit in the heading, live, never baked."""
     W, pad = size(m)
     r = REPOS["branchglance"]
-    head, top = heading("PROJECTS", m)
+    meta = f"{BG_TAG}, {r['stargazerCount']} stars"
+    head, top = heading("PROJECTS", m, meta)
     ic = 34
-    desc = wrap3("An always-on-top widget that shows every Codex and Claude Code agent, which ones need you, and how much usage limit is left.", 31 if m else 70)
+    desc = wrap3("An always-on-top widget that shows every Codex and Claude Code agent, which ones need you, and how much usage limit is left.", 31 if m else 29)
     lh = 30 if m else 28
-    ht = round(top + ic + 44 + (len(desc) - 1) * lh + 34 + (14 if m else 46))   # copy, meta, then room above the widget
     if m:
+        ht = round(top + ic + 44 + (len(desc) - 1) * lh + 14)
         vh = VIDEO_H_M * W / WIDE
         hf = 16 + 46 + pad
-        fy = ht + vh                                   # the button goes in the foot
+        y0 = top                                         # lockup y
+        by = ht + vh + 16                                # button in the foot
     else:
+        ht = pad + 28 + 18                               # heading only
         vh = FILM_ROW
-        hf = 8                                         # just the card's bottom edge
-        fy = ht + vh - pad - 46 - 16                   # the button sits inside the film row, bottom-left (it never changes, so baking it is safe)
+        hf = 8
+        block = ic + 44 + (len(desc) - 1) * lh + 30 + 46
+        y0 = round(ht + FILM_TOP + (FILM_H - block) / 2) # copy column centred on the widget
+        by = y0 + block - 46
     H = round(ht + vh + hf)
-    b = [head, lockup(pad, top, ic)]
-    y = top + ic + 44
+    b = [head, lockup(pad, y0, ic)]
+    y = y0 + ic + 44
     for l in desc:
         b.append(t(pad, y, l, BODY, INK)); y += lh
-    b += [t(pad, y - lh + 34, f"{BG_TAG}, {r['stargazerCount']} stars"), button(pad, fy + 16, 250 if m else 230, "View on GitHub")]   # meta stays in live SVG
+    b.append(button(pad, by, 250 if m else 230, "View on GitHub"))
     body = sheet(W, H) + "".join(b) + edge(W, H)
-    def cut(name, y0, h, label):
+    def cut(y0, h, label):
         one = svg(W, round(h), body, label)
         return one.replace(f'viewBox="0 0 {W} {round(h)}"', f'viewBox="0 {y0:g} {W} {round(h)}" preserveAspectRatio="none"', 1)
-    save(fn("branchglance", m), cut("top", 0, ht, f"Projects. Branchglance: an always-on-top widget for Codex and Claude Code agents. {BG_TAG}, {r['stargazerCount']} stars."))
-    save(fn("branchglance-foot", m), cut("foot", ht + vh, H - ht - vh, "View Branchglance on GitHub."))
-    if os.environ.get("FILM_BG"):                      # local only: the backdrop the film is laid on, for xvid/pack2.py
-        open(os.environ["FILM_BG"] + ("-m" if m else "") + ".svg", "w", encoding="utf-8").write(cut("film", ht, vh, "film backdrop"))
+    save(fn("branchglance", m), cut(0, ht, f"Projects. Branchglance, {meta}: an always-on-top widget that shows every Codex and Claude Code agent, which ones need you, and how much usage limit is left."))
+    save(fn("branchglance-foot", m), cut(ht + vh, H - ht - vh, "View Branchglance on GitHub."))
+    if os.environ.get("FILM_BG"):                        # local only: the backdrop the film is laid on, for xvid/pack3.py
+        open(os.environ["FILM_BG"] + ("-m" if m else "") + ".svg", "w", encoding="utf-8").write(cut(ht, vh, "film backdrop"))
     print("featured geometry", W, H, ht, round(vh))
 
 PICON = {
