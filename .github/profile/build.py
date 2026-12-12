@@ -592,7 +592,7 @@ def rich(x, y, line, bold, size=None):
         if k:
             bold = not bold
         if seg:
-            out.append(f'<tspan font-weight="{700 if bold else 400}">{esc(seg)}</tspan>')
+            out.append(f'<tspan font-weight="{700 if bold else 400}">{esc(seg.replace("~", " "))}</tspan>')
     return f'<text x="{x:g}" y="{y:g}" class="s" font-size="{size or BODY}" fill="{INK}" xml:space="preserve">{"".join(out)}</text>', bold
 
 def job(b, y, W, pad, m, name, when, role, lines):
@@ -610,16 +610,16 @@ def experience(m):
     head, y = heading("EXPERIENCE", m)
     b = [head]
     y = job(b, y, W, pad, m, "Visotonics", "Jun to Aug 2026", "Founder's Office intern, tech", (
-        "Rebuilt visotonics.com, a 3D site, with a multi-agent Claude Code workflow.",
-        "Built **8** Three.js scenes and cut homepage 3D build time from **2.4 s** to **0.5 s**.",
-        "Built a Supabase partner portal with admin approval, row-level security and NDAs."))
+        "Rebuilt visotonics.com in 3D with a multi-agent Claude Code workflow.",
+        "Built **8** Three.js scenes; homepage 3D build time **2.4~s**~→~**0.5~s**.",
+        "Supabase partner portal: admin approval, row-level security,~NDAs."))
     y += 12
     b.append(f'<path d="M{pad} {y:g}H{W-pad}" {LT}/>')
     y = job(b, y + 16, W, pad, m, "HDFC Life", "Jun to Aug 2025", "Generative AI intern", (
-        "Built a Dense Passage Retrieval classifier for **2,900** underwriting queries across **7** overlapping intents: top-1 accuracy from **44%** (zero-shot) to **71%**, top-3 from **76%** to **96.8%**.",
-        "Caught a fine-tuned model scoring **96.7%** in triplet validation but **41%** on unseen queries, then rebuilt training with MultipleNegativesRankingLoss and a retrieval-based evaluator.",
-        "Raised rarest-class F1 from **0.17** to **0.84** with active learning on **1,200+** hand-relabelled queries and targeted oversampling.",
-        "Kept **70%** accuracy when trained on **under half** the data, and presented the results to VP and HR leadership."))
+        "Dense Passage Retrieval classifier for **2,900** underwriting queries, **7** overlapping intents: top-1 **44%**~(zero-shot)~→~**71%**, top-3 **76%**~→~**96.8%**.",
+        "Caught **96.7%** triplet validation hiding **41%** on unseen queries; retrained with MultipleNegativesRankingLoss and a retrieval-based evaluator.",
+        "Rarest-class F1 **0.17**~→~**0.84** via active learning on **1,200+** hand-relabelled queries and targeted oversampling.",
+        "**70%** accuracy on **under half** the data; presented to VP and HR leadership."))
     y += 24
     cw = (W - 2 * pad) / 3
     for k, (a, z, lab, lo, hi, end) in enumerate((("44%", "71%", "Top-1 accuracy", .44, .71, "100%"), ("76%", "96.8%", "Top-3 accuracy", .76, .968, "100%"), ("0.17", "0.84", "Rarest-class F1", .17, .84, "1"))):
