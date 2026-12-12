@@ -480,15 +480,21 @@ def room(m):
     # monitor: the one number in the room
     mx, my, mw, mh = 304, 128, 300, 154
     cx = mx + mw / 2
-    # stars lead, in the one colour the room allows because it's on a screen; contributions sit under it
+    # stars lead: the only gold in the room (it's on a screen) and the one glow left after the signature went.
     ns, ls_, cs_ = (64, 34, 26) if m else (48, 24, 20)
-    sz = ns * .78                                   # star drawn as a shape, so it lines up in any font
-    nw = len(str(STARS)) * ns * .6; lw_ = 6 * ls_ * .5
-    x0 = cx - (sz + 10 + nw + 8 + lw_) / 2 + 5
     by_ = my + (80 if m else 70)
-    pts = " ".join(f"{x0+sz/2+(sz/2 if i % 2 == 0 else sz/4.6)*math.sin(i*math.pi/5):.1f},{by_-sz/2-2+(-(sz/2) if i % 2 == 0 else -(sz/4.6))*math.cos(i*math.pi/5):.1f}" for i in range(10))
-    num = (f'<polygon points="{pts}" fill="#facc15" stroke="#facc15" stroke-width="2" stroke-linejoin="round"/>'
-           + t(x0 + sz + 10, by_, str(STARS), ns, INK, 700) + t(x0 + sz + 18 + nw, by_, "stars", ls_, DIM)
+    R = ns * .36                                    # star outer radius, about the digits' cap height
+    nw = len(str(STARS)) * ns * .58; lw_ = len("stars") * ls_ * .4
+    gw_ = 2 * R + 12 + nw + ls_ * .3 + lw_          # star, gap, number, a space, "stars"
+    x0 = cx - gw_ / 2
+    scx, scy = x0 + R, by_ - ns * .35               # star centred on the digits' middle
+    pts = " ".join(f"{scx+(R if i % 2 == 0 else R*.45)*math.sin(i*math.pi/5):.1f},{scy-(R if i % 2 == 0 else R*.45)*math.cos(i*math.pi/5):.1f}" for i in range(10))
+    star = f'<polygon points="{pts}" fill="#fcd34d" stroke="#fcd34d" stroke-width="2" stroke-linejoin="round"/>'
+    sparks = "".join(f'<path class="tw" style="animation-delay:{d}s" d="M{scx+dx:.1f} {scy+dy-q:.1f}v{2*q}M{scx+dx-q:.1f} {scy+dy:.1f}h{2*q}" stroke="#fde68a" stroke-width="2" stroke-linecap="round"/>'
+                     for dx, dy, q, d in ((R * 1.15, -R * 1.0, 4, 0), (-R * 1.2, -R * .55, 3, .9), (R * .9, R * 1.05, 3, 1.7)))
+    xn = x0 + 2 * R + 12 + nw
+    num = (f'<g filter="url(#sg)">{star}</g>{star}{sparks}'
+           + t(xn, by_, str(STARS), ns, INK, 700, "end") + t(xn + ls_ * .3, by_, "stars", ls_, DIM)
            + t(cx, my + (124 if m else 108), f"{TOTAL:,} contributions", cs_, DIM, 400, "middle"))
     b.append(f'<path d="M{cx-9} {my+mh}h18l4 {DY-my-mh-4}h-26z" {SOLID}/><path d="M{cx-58} {DY}l10-5h96l10 5z" {SOLID}/>')
     part(f'<rect x="{mx}" y="{my}" width="{mw}" height="{mh}" rx="5" {SOLID}/><rect x="{mx+8}" y="{my+8}" width="{mw-16}" height="{mh-24}" fill="{SCREEN}" stroke="#fff" stroke-opacity=".55"/>'
@@ -514,14 +520,16 @@ def room(m):
              f'<path d="M708 {FLOOR-10}q3 2 6 0" {L}/><path d="M692 {FLOOR-6}h-4" {L}/><path d="M724 {FLOOR}h16M744 {FLOOR-16}c8-4 18-4 24 2" {LT}/>'
              f'<g class="zz" {L}><path d="M700 {FLOOR-46}h8l-8 9h8"/><path d="M712 {FLOOR-58}h5l-5 6h5" stroke-width="1.5"/></g></g>')
     # signature on the wall above the monitor
-    d, sw = signature(cx, 4, 2.0)
+    d, sw = "", 0                                 # signature retired (user, 2026-12-12)
     sig = ""
     if d:
         vals = ";".join(str(round((sw + 8) * i / 24)) for i in range(25))
         sig = (f'<clipPath id="wr"><rect x="{cx-sw/2-4:g}" y="0" width="{sw+8:g}" height="130"><animate attributeName="width" values="{vals}" dur="2.4s" begin="0s" fill="freeze"/></rect></clipPath>'
                f'<filter id="ng" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>'
                f'<g clip-path="url(#wr)" fill="none" stroke-linecap="round" stroke-linejoin="round">' + ("" if m else f'<path d="{d}" stroke="#9fc0ff" stroke-width="3" filter="url(#ng)" opacity=".6"/>') + f'<path d="{d}" stroke="#fff" stroke-width="{3 if m else 2.2}"/></g>')
-    style = ("".join(css) + "@keyframes bl{50%{opacity:.15}}.bl{animation:bl 1.2s steps(1) infinite}"
+    sig += '<filter id="sg" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>'
+    style = ("".join(css) + "@keyframes tw{0%,62%,100%{opacity:0;transform:scale(.4)}74%{opacity:1;transform:scale(1)}86%{opacity:0}}.tw{opacity:0;transform-box:fill-box;transform-origin:center;animation:tw 2.6s ease-in-out infinite}"
+             "@keyframes bl{50%{opacity:.15}}.bl{animation:bl 1.2s steps(1) infinite}"
              "@keyframes zz{0%{transform:translate(0,6px);opacity:0}40%{opacity:1}100%{transform:translate(6px,-8px);opacity:0}}.zz{animation:zz 3s ease-in-out infinite}"
              "@keyframes st{0%{transform:translateY(3px);opacity:0}50%{opacity:1}100%{transform:translateY(-5px);opacity:0}}.st{animation:st 2.6s ease-in-out infinite}")
     return "".join(b) + "".join(lead) + "".join(parts) + sig, style
@@ -530,7 +538,7 @@ def hero():
     for m in (False, True):
         w, pad = size(m)
         art, style = room(m)
-        view = (188, 0, 652, 372) if m else (0, 0, 840, 372)
+        view = (188, 34, 652, 338) if m else (0, 34, 840, 338)
         rh = round(w * view[3] / view[2])
         if m:
             lines = ["Applied AI engineer.", "I fine-tune models, build", "LLM tools and measure", "whether they work."]
@@ -546,14 +554,14 @@ def hero():
             c.append(t(pad, y, l, BODY, INK, 700)); y += 30
         for l in (wrap("CS at Manipal Jaipur, class of 2027", 21) if m else ["CS at Manipal Jaipur, class of 2027"]):
             c.append(t(pad, y, l, BODY, DIM)); y += 30
-        ih = y - 30 + pad
+        ih = y - 30 + (14 if m else 18)
         h = ih + rh
         bw = 56 if m else 164
         by = [24, 92, 160] if m else [32, 100, 168]
         bx = w - pad - bw
         c += [chip(bx, by[0], bw, "" if m else "Resume", logo_cv, True), chip(bx, by[1], bw, "" if m else "LinkedIn", logo_in), chip(bx, by[2], bw, "" if m else "Email", logo_mail)]
         base = sheet(w, h)
-        frame = edge(w, h) + f'<path d="M0 {ih+.5}H{w}" {EDGE}/>'
+        frame = edge(w, h)
         lx = w * 3 // 4
         y1, y2 = by[1] - 10, by[2] - 10
         room_svg = (f'<clipPath id="o"><rect width="{w}" height="{h}" rx="4"/></clipPath><g clip-path="url(#o)">'
@@ -562,7 +570,7 @@ def hero():
             ("hero-name", (0, 0, lx, y1), None, "Apratim Pandey", ""), ("hero-resume", (lx, 0, w - lx, y1), None, "Resume", ""),
             ("hero-pitch", (0, y1, lx, y2 - y1), None, " ".join(lines), ""), ("hero-linkedin", (lx, y1, w - lx, y2 - y1), None, "LinkedIn", ""),
             ("hero-roles", (0, y2, lx, ih - y2), None, "Open to AI/ML and software roles. CS at Manipal Jaipur, class of 2027.", ""), ("hero-email", (lx, y2, w - lx, ih - y2), None, "Email", ""),
-            ("hero", (0, ih, w, rh), base + room_svg + frame, f"A blueprint drawing of a desk, a lamp, a sleeping dog and a monitor showing {STARS} GitHub stars and {TOTAL:,} contributions, with Apratim's signature on the wall.", style)):
+            ("hero", (0, ih, w, rh), base + room_svg + frame, f"A blueprint drawing of a desk, a lamp, a sleeping dog and a monitor showing {STARS} GitHub stars and {TOTAL:,} contributions.", style)):
             one = svg(box[2], box[3], body or base + "".join(c) + frame, label, st)
             save(fn(name, m), one.replace(f'viewBox="0 0 {box[2]} {box[3]}"', 'viewBox="%d %d %d %d" preserveAspectRatio="none"' % box, 1))
 
@@ -577,23 +585,41 @@ def gauge(x, y, w, lo, hi, end):
     out += [f'<path d="M{x+w*i/10:.1f} {y+h+3}v{8 if i % 5 == 0 else 4}" stroke="#fff" stroke-opacity=".6" stroke-width="1"/>' for i in range(11)]
     return "".join(out) + glow(f'<rect x="{x+w*lo:.1f}" y="{y}" width="{w*(hi-lo):.1f}" height="{h}" fill="#fff"/>', .6)
 
+def rich(x, y, line, bold, size=None):
+    """One line of body text where **marked** words are bold white. Returns it and whether bold carries on."""
+    out = []
+    for k, seg in enumerate(line.split("**")):
+        if k:
+            bold = not bold
+        if seg:
+            out.append(f'<tspan font-weight="{700 if bold else 400}">{esc(seg)}</tspan>')
+    return f'<text x="{x:g}" y="{y:g}" class="s" font-size="{size or BODY}" fill="{INK}" xml:space="preserve">{"".join(out)}</text>', bold
+
 def job(b, y, W, pad, m, name, when, role, lines):
     b += [t(pad, y + 24, name, TITLE, INK, 700), t(W - pad, y + 24, when, NOTE, DIM, anchor="end"), t(pad, y + 56, role, NOTE, DIM)]
     y += 98
     for part in lines:
-        for k, l in enumerate(wrap3(part, 31 if m else 86)):
-            b.append(t(pad, y, l, BODY, INK)); y += 30 if m else 28
-        y += 14 if m else 8
-    return y - (14 if m else 8)
+        bold = False
+        for l in wrap3(part, 33 if m else 96):
+            el, bold = rich(pad, y, l, bold); b.append(el); y += 30 if m else 28
+        y += 14 if m else 10
+    return y - (14 if m else 10)
 
 def experience(m):
     W, pad = size(m)
     head, y = heading("EXPERIENCE", m)
     b = [head]
-    y = job(b, y, W, pad, m, "HDFC Life", "Jun to Aug 2025", "Generative AI intern", (
-        "Fine-tuned Sentence-BERT on 2,900 underwriting queries across 7 overlapping intents.",
-        "Caught a 96.7% validation score that fell to 41% on unseen queries; rebuilt training.",
-        "Hand-relabelled 1,200+ queries. Still 70% accurate trained on under half the data."))
+    y = job(b, y, W, pad, m, "Visotonics", "Jun to Aug 2026", "Founder's Office intern, tech", (
+        "Rebuilt visotonics.com, a 3D site, with a multi-agent Claude Code workflow.",
+        "Built **8** Three.js scenes and cut homepage 3D build time from **2.4 s** to **0.5 s**.",
+        "Built a Supabase partner portal with admin approval, row-level security and NDAs."))
+    y += 12
+    b.append(f'<path d="M{pad} {y:g}H{W-pad}" {LT}/>')
+    y = job(b, y + 16, W, pad, m, "HDFC Life", "Jun to Aug 2025", "Generative AI intern", (
+        "Built a Dense Passage Retrieval classifier for **2,900** underwriting queries across **7** overlapping intents: top-1 accuracy from **44%** (zero-shot) to **71%**, top-3 from **76%** to **96.8%**.",
+        "Caught a fine-tuned model scoring **96.7%** in triplet validation but **41%** on unseen queries, then rebuilt training with MultipleNegativesRankingLoss and a retrieval-based evaluator.",
+        "Raised rarest-class F1 from **0.17** to **0.84** with active learning on **1,200+** hand-relabelled queries and targeted oversampling.",
+        "Kept **70%** accuracy when trained on **under half** the data, and presented the results to VP and HR leadership."))
     y += 24
     cw = (W - 2 * pad) / 3
     for k, (a, z, lab, lo, hi, end) in enumerate((("44%", "71%", "Top-1 accuracy", .44, .71, "100%"), ("76%", "96.8%", "Top-3 accuracy", .76, .968, "100%"), ("0.17", "0.84", "Rarest-class F1", .17, .84, "1"))):
@@ -606,59 +632,37 @@ def experience(m):
         b += [t(x, gy + 28 + lg, lab, NOTE, INK, 700), t(x, gy + 28 + 2 * lg, "up from " + a, NOTE, DIM)]
         if m and k < 2:
             y += 50 + 28 + 2 * lg + 44
-    y = gy + 28 + 2 * lg + 40
-    b.append(f'<path d="M{pad} {y:g}H{W-pad}" {LT}/>')
-    y = job(b, y + 16, W, pad, m, "Visotonics", "Jun to Aug 2026", "Founder's Office intern, tech", (
-        "Rebuilt visotonics.com, a 3D site, with a multi-agent Claude Code workflow.",
-        "Cut homepage 3D build time from 2.4 s to 0.5 s; built a Supabase partner portal."))
-    H = round(y - (30 if m else 28) + pad + 6)
+    H = gy + 28 + 2 * lg + pad
     save(fn("experience", m), svg(W, H, sheet(W, H) + f"<defs>{GL}{HATCH}</defs>" + "".join(b) + edge(W, H),
-         "Experience. HDFC Life, Generative AI intern, June to August 2025: fine-tuned Sentence-BERT on 2,900 underwriting queries across 7 intents; top-1 accuracy 44% to 71%, top-3 76% to 96.8%, rarest-class F1 0.17 to 0.84; caught a model scoring 96.7% in validation but 41% on unseen queries; relabelled 1,200+ queries; still 70% accurate on under half the data. Visotonics, Founder's Office intern, June to August 2026: rebuilt visotonics.com with a multi-agent Claude Code workflow, cut homepage 3D build time from 2.4 s to 0.5 s, built a Supabase partner portal."))
+         "Experience. Visotonics, Founder's Office intern, June to August 2026: rebuilt visotonics.com with a multi-agent Claude Code workflow; built 8 Three.js scenes and cut 3D build time from 2.4 s to 0.5 s; built a Supabase partner portal with admin approval, row-level security and NDA signing. HDFC Life, Generative AI intern, June to August 2025: fine-tuned Sentence-BERT on 2,900 underwriting queries across 7 intents; top-1 accuracy 44% to 71%, top-3 76% to 96.8%, rarest-class F1 0.17 to 0.84; caught a 96.7% validation score that fell to 41% on unseen queries; hand-relabelled 1,200+ queries; still 70% accurate on under half the data."))
 
 # ---------- 3. projects ----------
+VIDEO_H = 735                                  # the Branchglance film is 840 x 735 (assets/branchglance-float.webp)
+
 def featured(m):
+    """Branchglance as three touching images: title and copy, the film (a WebP made from the launch video), then meta and button."""
     W, pad = size(m)
     r = REPOS["branchglance"]
     head, top = heading("PROJECTS", m)
     ic = 34
-    desc = wrap3("An always-on-top widget that shows every Codex and Claude Code agent, which ones need you, and how much usage limit is left.", 31 if m else 26)
+    desc = wrap3("An always-on-top widget that shows every Codex and Claude Code agent, which ones need you, and how much usage limit is left.", 31 if m else 70)
     lh = 30 if m else 28
-    bz = 10                                    # the drawn bezel around the screen
-    iw = W - 2 * pad - 2 * bz if m else 456
-    ih = round(iw * .751)
-    meta = f"{BG_TAG}, {r['stargazerCount']} stars"
-    block = ic + 44 + len(desc) * lh + 24 + 18 + 22 + 46      # logo, copy, meta, button
-    if m:
-        y0 = top
-    else:
-        y0 = top + bz + max(0, (ih - block) // 2)              # centre the copy on the screen
-    b = [lockup(pad, y0, ic)]
-    y = y0 + ic + 44
+    vh = VIDEO_H * W / WIDE
+    ht = round(top + ic + 44 + (len(desc) - 1) * lh + (14 if m else 18))
+    hf = 18 + 22 + 46 + pad
+    H = round(ht + vh + hf)
+    b = [head, lockup(pad, top, ic)]
+    y = top + ic + 44
     for l in desc:
         b.append(t(pad, y, l, BODY, INK)); y += lh
-    ix = W - pad - bz - iw
-    if m:
-        y += 4
-        iy = y + bz + 16
-        by = iy + ih + bz + 37             # 24 px from the screen to the meta's capitals
-        b += [t(pad, by + 4, meta), button(pad, by + 20, 250, "View on GitHub")]
-        H = by + 20 + 46 + pad
-    else:
-        y += 4
-        b += [t(pad, y + 14, meta), button(pad, y + 36, 230, "View on GitHub")]
-        iy = top + bz
-        H = iy + ih + bz + pad
-    a = shot("widget.png", iw, ih, ih / iw)
-    mov = film(ix, iy, iw, ih)
-    bezel = (f'<rect x="{ix-bz}" y="{iy-bz}" width="{iw+2*bz}" height="{ih+2*bz}" rx="10" {SOLID}/>'
-             f'<rect x="{ix-bz+4}" y="{iy-bz+4}" width="{iw+2*bz-8}" height="{ih+2*bz-8}" rx="7" {LT}/>')
-    light = (f'<filter id="bl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="24"/></filter><clipPath id="pc"><rect x="1" y="1" width="{W-2}" height="{H-2}" rx="4"/></clipPath>'
-             f'<g clip-path="url(#pc)"><g filter="url(#bl)"><rect x="{ix}" y="{iy}" width="{iw//2}" height="{ih}" rx="20" fill="#5b4dff" opacity=".6"/><rect x="{ix+iw//2}" y="{iy}" width="{iw//2}" height="{ih}" rx="20" fill="#ff7a2f" opacity=".45"/></g></g>')
-    b.append(bezel + f'<clipPath id="ic"><rect x="{ix}" y="{iy}" width="{iw}" height="{ih}" rx="4"/></clipPath>{mov[0] if mov else ""}'
-             f'<image class="still" x="{ix}" y="{iy}" width="{iw}" height="{ih}" href="data:image/jpeg;base64,{a}" clip-path="url(#ic)"/>'
-             f'<rect x="{ix}" y="{iy}" width="{iw}" height="{ih}" rx="4" fill="none" stroke="#fff" stroke-opacity=".55"/>')
-    save(fn("branchglance", m), svg(W, H, sheet(W, H) + light + head + "".join(b) + edge(W, H),
-         "Projects. Branchglance, live agent visibility for Codex and Claude Code, playing in a drawn screen.", mov[1] if mov else ""))
+    fy = ht + vh
+    b += [t(pad, fy + 26, f"{BG_TAG}, {r['stargazerCount']} stars"), button(pad, fy + 42, 250 if m else 230, "View on GitHub")]
+    body = sheet(W, H) + "".join(b) + edge(W, H)
+    for name, y0, h in (("branchglance", 0, ht), ("branchglance-foot", fy, H - fy)):
+        one = svg(W, round(h), body, "Projects. Branchglance: an always-on-top widget for Codex and Claude Code agents." if y0 == 0 else f"{BG_TAG}, {r['stargazerCount']} stars. View on GitHub.")
+        save(fn(name, m), one.replace(f'viewBox="0 0 {W} {round(h)}"', f'viewBox="0 {y0:g} {W} {round(h)}" preserveAspectRatio="none"', 1))
+    if not m:
+        print("featured geometry", W, H, ht, round(vh))
 
 PICON = {
     "SoundCanvas": '<path d="M4 34V24M13 34V12M22 34V4M31 34V16M40 34V26"/><path d="M0 38h44" stroke-opacity=".55" stroke-width="1"/>',
@@ -748,7 +752,7 @@ def bust_cache():
             return m.group(0)
         v = hashlib.sha1(open(f, "rb").read()).hexdigest()[:8]
         return f'{m.group(1)}="assets/{name}?v={v}"'
-    new = re.sub(r'(src|srcset)="assets/([\w.-]+\.svg)(?:\?v=[0-9a-f]+)?"', repl, text)
+    new = re.sub(r'(src|srcset)="assets/([\w.-]+\.(?:svg|webp))(?:\?v=[0-9a-f]+)?"', repl, text)
     if new != text:
         open(readme, "w", encoding="utf-8", newline=chr(10)).write(new)
 
