@@ -12,4 +12,4 @@
 
 <br>
 
-<p><picture><source media="(max-width: 600px)" srcset="assets/signal-m.svg?v=2e524163"><img src="assets/signal.svg?v=0bba1b51" width="100%" alt="Flight path: a drawn ship flies across the last 6 months of my contributions"></picture></p>
+<p><picture><source media="(max-width: 600px)" srcset="assets/signal-m.svg?v=c87dff5c"><img src="assets/signal.svg?v=76cf1df7" width="100%" alt="Flight path: a drawn ship flies across the last 6 months of my contributions"></picture></p>
