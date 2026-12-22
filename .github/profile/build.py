@@ -299,7 +299,7 @@ def melt(w, h, lit, dy, f=200):
             '<linearGradient id="mg" x2="0" y2="1"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff"/></linearGradient>'
             f'<mask id="mm" maskUnits="userSpaceOnUse" x="0" y="{h-f:g}" width="{w}" height="{f}"><rect y="{h-f:g}" width="{w}" height="{f}" fill="url(#mg)"/></mask></defs><rect y="{h-f:g}" width="{w}" height="{f}" fill="url(#bn)" mask="url(#mm)"/>')
 
-def sheet(w, h, lit=None, dy=0, g=None, nxt=None):
+def sheet(w, h, lit=None, dy=0, g=None, nxt=None, plain=False):
     """One stretch of the blueprint: blue lit a little brighter in the middle of its first `lit` px, and a fine grid."""
     lit = lit or h
     g = dy if g is None else g                       # where the grid starts, so its lines run on into the next section
@@ -307,7 +307,7 @@ def sheet(w, h, lit=None, dy=0, g=None, nxt=None):
             f'<pattern id="gr" width="80" height="80" patternUnits="userSpaceOnUse" patternTransform="translate(0,{g%80:g})">'
             '<path d="M16 0V80M32 0V80M48 0V80M64 0V80M0 16H80M0 32H80M0 48H80M0 64H80" stroke="#fff" stroke-opacity=".04"/>'
             '<path d="M80 0H0V80" fill="none" stroke="#fff" stroke-opacity=".1"/></pattern></defs>'
-            f'<rect width="{w}" height="{h}" fill="url(#bg)"/>{melt(w, h, *nxt[::2]) if nxt else ""}<rect width="{w}" height="{h}" fill="url(#gr)"/>')
+            f'<rect width="{w}" height="{h}" fill="url(#bg)"/>{melt(w, h, *nxt[::2]) if nxt else ""}' + ("" if plain else f'<rect width="{w}" height="{h}" fill="url(#gr)"/>'))
 
 LAST = []                                           # desktop, phone: how Projects was lit
 
@@ -868,14 +868,10 @@ def featured(m):
     b.append(button(pad, by + up, 250 if m else 230, "View on GitHub"))
     ht += up
     H = lit + up + (0 if m else 24)                  # an image under 24 px tall leaves a gap on GitHub, whose lines are that high
-    # the film's compression washes out the fine grid, so the grid fades back in under it instead of starting on a hard line
-    gf = 60 if m else H - ht - vh
-    fade = (f'<linearGradient id="fo" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="fm"><rect y="{ht+vh:g}" width="{W}" height="{gf:g}" fill="url(#fo)"/></mask>'
-            f'<rect y="{ht+vh:g}" width="{W}" height="{gf:g}" fill="url(#bg)" mask="url(#fm)"/>')
-    c0 = (gy - 26 if m else rs) - 4                  # no grid behind the release graph: its thin curves need a plain ground
-    ga = ht - c0 + 50
-    fade += (f'<mask id="fa"><rect y="{ht-ga:g}" width="{W}" height="{ga}" fill="url(#fb)"/></mask><linearGradient id="fb" x2="0" y2="1"><stop stop-color="#fff" stop-opacity="0"/><stop offset="{50/ga:.3f}" stop-color="#fff"/></linearGradient>'
-             f'<rect y="{ht-ga:g}" width="{W}" height="{ga}" fill="url(#bg)" mask="url(#fa)"/>')
+    # from the release graph down there is no blueprint grid: thin curves, the film and the contributions squares all need a plain ground
+    c0 = (gy - 26 if m else rs) - 54
+    fade = (f'<linearGradient id="fb" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="{c0:g}" y2="{c0+50:g}"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>'
+            f'<mask id="fa" maskUnits="userSpaceOnUse" x="0" y="{c0:g}" width="{W}" height="{H-c0:g}"><rect y="{c0:g}" width="{W}" height="{H-c0:g}" fill="url(#fb)"/></mask><rect y="{c0:g}" width="{W}" height="{H-c0:g}" fill="url(#bg)" mask="url(#fa)"/>')
     if m:                                            # the film's halo reaches its last row on phones: let it die away above and below
         fade += f'<radialGradient id="hl" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate({W/2:g},{ht+vh:g}) scale({W*.62:g},44)"><stop stop-color="#ff6482" stop-opacity=".065"/><stop offset="1" stop-color="#ff6482" stop-opacity="0"/></radialGradient><rect y="{ht+vh:g}" width="{W}" height="44" fill="url(#hl)"/>'
         fade += f'<radialGradient id="hu" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate({W/2:g},{ht:g}) scale({W*.62:g},56)"><stop stop-color="#8988ff" stop-opacity=".075"/><stop offset="1" stop-color="#8988ff" stop-opacity="0"/></radialGradient><rect y="{ht-56:g}" width="{W}" height="56" fill="url(#hu)"/>'
@@ -963,7 +959,7 @@ def signal(m):
     style = (f"@keyframes cw{{{''.join(frames)}}}.cw{{animation:cw {run_s}s linear infinite}}"
              f".lit{{opacity:0;animation:lit {run_s}s linear infinite}}@keyframes lit{{0%{{opacity:.7}}4%{{opacity:.6}}16%,100%{{opacity:0}}}}"
              "@keyframes lg{50%{transform:translateY(-1px)}}.l1,.l2{animation:lg .3s steps(1) infinite}.l2{animation-delay:.15s}")
-    save(fn("signal", m), svg(W, H, sheet(W, H, *LAST[m]) + "".join(b) + edge(W, H, last=True), "Clawd, the Claude Code mascot, stumbles across the last 6 months of contributions.", style))
+    save(fn("signal", m), svg(W, H, sheet(W, H, *LAST[m], plain=True) + "".join(b) + edge(W, H, last=True), "Clawd, the Claude Code mascot, stumbles across the last 6 months of contributions.", style))
 
 for m in (False, True):                              # bottom up: each section ends in the light of the one below
     featured(m); signal(m); experience(m)
