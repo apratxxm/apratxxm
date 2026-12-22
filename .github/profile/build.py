@@ -393,6 +393,11 @@ def beam(m, ih):
             f'<filter id="lf" filterUnits="userSpaceOnUse" x="-200" y="-900" width="1200" height="1500"><feGaussianBlur stdDeviation="3"/></filter>'
             f'<g filter="url(#lf)" fill="url(#lb)"><path d="{P_(p, l_, r_, q)}"/><path d="{P_(mid(p, q, .2), mid(l_, r_, .16), mid(l_, r_, .84), mid(p, q, .8))}" opacity=".5"/></g></g>')
 
+def gold(x, y, r):
+    """The gold GitHub star, on the monitor and beside the star count in Projects."""
+    pts = " ".join(f"{x+(r if i % 2 == 0 else r*.45)*math.sin(i*math.pi/5):.1f},{y-(r if i % 2 == 0 else r*.45)*math.cos(i*math.pi/5):.1f}" for i in range(10))
+    return f'<polygon points="{pts}" fill="#fcd34d" stroke="#fcd34d" stroke-width="1.5" stroke-linejoin="round"/>'
+
 ON = "@keyframes on{from{opacity:0}}.on{animation:on 2.4s ease-in-out 1.75s both}"
 
 def room(m, ih):
@@ -518,8 +523,7 @@ def room(m, ih):
     nst = sum(.42 if q == '1' else .6 for q in str(STARS)) * ls_
     R = ls_ * .42
     scx, scy = sx + sw - p_ - nst - R - ls_ * .28, yn - ls_ * .36
-    pts = " ".join(f"{scx+(R if i % 2 == 0 else R*.45)*math.sin(i*math.pi/5):.1f},{scy-(R if i % 2 == 0 else R*.45)*math.cos(i*math.pi/5):.1f}" for i in range(10))
-    star = f'<polygon points="{pts}" fill="#fcd34d" stroke="#fcd34d" stroke-width="1.5" stroke-linejoin="round"/>'
+    star = gold(scx, scy, R)
     tot, run__ = [0], 0                             # the year adding up to that number, week by week
     for w in WEEKS:
         run__ += sum(d["contributionCount"] for d in w["contributionDays"]); tot.append(run__)
@@ -642,12 +646,12 @@ def hero():
             by, gap = [28, 88, 148], 10
             c = [t(pad, 64, "Apratim", NAME, INK, 800, f="d"), t(pad, 118, "Pandey", NAME, INK, 800, f="d")]
             lines = ["Applied AI engineer.", "I fine-tune models, build", "LLM tools and measure", "whether they work."]
-            rows, y, lh = [("Open to AI/ML and", INK, 700), ("software roles", INK, 700), ("CS at Manipal Jaipur,", DIM, 400), ("class of 2027", DIM, 400)], 178, 34
+            rows, y, lh = [("Open to AI/ML and", INK, 700), ("software roles", INK, 700), ("CSE (AI/ML) at Manipal", DIM, 400), ("University Jaipur,", DIM, 400), ("class of 2027", DIM, 400)], 178, 34
         else:                                       # name tops out level with the first button; the last line sits level with the last one's foot
             by, gap = [44, 128, 212], 12
             c = [t(pad - 2, 84, "Apratim Pandey", NAME, INK, 800, f="d")]
             lines = ["Applied AI engineer. I fine-tune models, build", "LLM tools and measure whether they work."]
-            rows, y, lh = [("Open to AI/ML and software roles", INK, 700), ("CS at Manipal Jaipur, class of 2027", DIM, 400)], 145, 35
+            rows, y, lh = [("Open to AI/ML and software roles", INK, 700), ("CSE (AI/ML) at Manipal University Jaipur, class of 2027", DIM, 400)], 145, 35
         c += [t(pad, y + k * lh, l, BODY if m else TITLE, INK) for k, l in enumerate(lines)]
         y += (len(lines) - 1) * lh + (54 if m else 48)
         c += [t(pad, y + k * 32, l, BODY, f_, w_) for k, (l, f_, w_) in enumerate(rows)]
@@ -666,11 +670,15 @@ def hero():
         lx = w * 3 // 4
         y1, y2 = by[1] - gap, by[2] - gap
         room_svg = f'<svg y="{ih}" width="{w}" height="{rh}" viewBox="{" ".join(map(str, view))}">{art}</svg>'
+        # while the pieces fly, they sink into the blue at the foot of the drawing instead of being cut off by it
+        dusk = (f'<mask id="dk" maskUnits="userSpaceOnUse" x="0" y="{h-44}" width="{w}" height="44"><rect y="{h-44}" width="{w}" height="44" fill="url(#dg)"/></mask><linearGradient id="dg" x2="0" y2="1"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#fff"/></linearGradient>'
+                f'<g class="dk" opacity="0"><rect y="{h-44}" width="{w}" height="44" fill="url(#bn)" mask="url(#dk)"/></g>')
+        style += "@keyframes dk{0%,65%{opacity:1}100%{opacity:0}}.dk{animation:dk 2s linear both}"
         for name, box, body, label, st in (
             ("hero-name", (0, 0, lx, y1), None, "Apratim Pandey", ""), ("hero-resume", (lx, 0, w - lx, y1), None, "Resume", ""),
             ("hero-pitch", (0, y1, lx, y2 - y1), None, " ".join(lines), ""), ("hero-linkedin", (lx, y1, w - lx, y2 - y1), None, "LinkedIn", ""),
-            ("hero-roles", (0, y2, lx, ih - y2), None, "Open to AI/ML and software roles. CS at Manipal Jaipur, class of 2027.", ""), ("hero-email", (lx, y2, w - lx, ih - y2), None, "Email", ""),
-            ("hero", (0, ih, w, rh), base + room_svg + frame, f"A blueprint drawing of a desk by a city window: a Legion monitor showing {TOTAL:,} contributions and {STARS} GitHub stars, a Lenovo LOQ laptop running T3 Code on a folding stand right beside it, sticky notes, a Pixar-style lamp, a Sony ZV-E10 II on a bendy tripod, iced coffee and a sleeping dog.", style)):
+            ("hero-roles", (0, y2, lx, ih - y2), None, "Open to AI/ML and software roles. CSE (AI/ML) at Manipal University Jaipur, class of 2027.", ""), ("hero-email", (lx, y2, w - lx, ih - y2), None, "Email", ""),
+            ("hero", (0, ih, w, rh), base + room_svg + dusk + frame, f"A blueprint drawing of a desk by a city window: a Legion monitor showing {TOTAL:,} contributions and {STARS} GitHub stars, a Lenovo LOQ laptop running T3 Code on a folding stand right beside it, sticky notes, a Pixar-style lamp, a Sony ZV-E10 II on a bendy tripod, iced coffee and a sleeping dog.", style)):
             one = svg(box[2], box[3], body or base + shine + "".join(c) + frame, label, st or ON)
             save(fn(name, m), one.replace(f'viewBox="0 0 {box[2]} {box[3]}"', 'viewBox="%d %d %d %d" preserveAspectRatio="none"' % box, 1))
 
@@ -816,6 +824,7 @@ def featured(m):
     r = REPOS["branchglance"]
     meta = f"{BG_TAG}, {r['stargazerCount']} stars"
     head, top = heading("PROJECTS", m, f"{r['stargazerCount']} stars")
+    head += gold(W - pad - (.54 * len(str(r["stargazerCount"])) + 2.28) * NOTE - 18, pad + 22 - NOTE * .36, NOTE * .42)
     ic = 34
     desc = wrap3("An always-on-top widget that shows every Codex and Claude Code agent, which ones need you, and how much usage limit is left.", 31 if m else 29)
     lh = 30 if m else 28
@@ -863,8 +872,9 @@ def featured(m):
     gf = 60 if m else H - ht - vh
     fade = (f'<linearGradient id="fo" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="fm"><rect y="{ht+vh:g}" width="{W}" height="{gf:g}" fill="url(#fo)"/></mask>'
             f'<rect y="{ht+vh:g}" width="{W}" height="{gf:g}" fill="url(#bg)" mask="url(#fm)"/>')
-    ga = 90
-    fade += (f'<mask id="fa"><rect y="{ht-ga:g}" width="{W}" height="{ga}" fill="url(#fb)"/></mask><linearGradient id="fb" x2="0" y2="1"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>'
+    c0 = (gy - 26 if m else rs) - 4                  # no grid behind the release graph: its thin curves need a plain ground
+    ga = ht - c0 + 50
+    fade += (f'<mask id="fa"><rect y="{ht-ga:g}" width="{W}" height="{ga}" fill="url(#fb)"/></mask><linearGradient id="fb" x2="0" y2="1"><stop stop-color="#fff" stop-opacity="0"/><stop offset="{50/ga:.3f}" stop-color="#fff"/></linearGradient>'
              f'<rect y="{ht-ga:g}" width="{W}" height="{ga}" fill="url(#bg)" mask="url(#fa)"/>')
     if m:                                            # the film's halo reaches its last row on phones: let it die away above and below
         fade += f'<radialGradient id="hl" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate({W/2:g},{ht+vh:g}) scale({W*.62:g},44)"><stop stop-color="#ff6482" stop-opacity=".065"/><stop offset="1" stop-color="#ff6482" stop-opacity="0"/></radialGradient><rect y="{ht+vh:g}" width="{W}" height="44" fill="url(#hl)"/>'
