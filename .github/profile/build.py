@@ -291,28 +291,35 @@ def wrap3(s, n):
             return ls
     return wrap(s, n)
 
-def sheet(w, h, lit=None, dy=0):
-    """One fold of the blueprint: blue lit a little brighter in the middle of its first `lit` px, and a fine grid."""
+NEXT = {}                                           # desktop, phone: the section below, as (how it is lit, its grid start, its light start)
+
+def melt(w, h, lit, dy, f=200):
+    """The last `f` px turn into the light of the section below, so the page has no breaks."""
+    return (f'<defs><radialGradient id="bn" gradientUnits="userSpaceOnUse" cx=".5" cy=".42" r=".75" gradientTransform="translate(0,{h+dy:g}) scale({w},{lit:g})"><stop stop-color="#12398f"/><stop offset="1" stop-color="#0a2766"/></radialGradient>'
+            '<linearGradient id="mg" x2="0" y2="1"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff"/></linearGradient>'
+            f'<mask id="mm" maskUnits="userSpaceOnUse" x="0" y="{h-f:g}" width="{w}" height="{f}"><rect y="{h-f:g}" width="{w}" height="{f}" fill="url(#mg)"/></mask></defs><rect y="{h-f:g}" width="{w}" height="{f}" fill="url(#bn)" mask="url(#mm)"/>')
+
+def sheet(w, h, lit=None, dy=0, g=None, nxt=None):
+    """One stretch of the blueprint: blue lit a little brighter in the middle of its first `lit` px, and a fine grid."""
     lit = lit or h
+    g = dy if g is None else g                       # where the grid starts, so its lines run on into the next section
     return (f'<defs><radialGradient id="bg" gradientUnits="userSpaceOnUse" cx=".5" cy=".42" r=".75" gradientTransform="translate(0,{dy}) scale({w},{lit})"><stop stop-color="#12398f"/><stop offset="1" stop-color="#0a2766"/></radialGradient>'
-            f'<pattern id="gr" width="80" height="80" patternUnits="userSpaceOnUse" patternTransform="translate(0,{dy})">'
+            f'<pattern id="gr" width="80" height="80" patternUnits="userSpaceOnUse" patternTransform="translate(0,{g%80:g})">'
             '<path d="M16 0V80M32 0V80M48 0V80M64 0V80M0 16H80M0 32H80M0 48H80M0 64H80" stroke="#fff" stroke-opacity=".04"/>'
             '<path d="M80 0H0V80" fill="none" stroke="#fff" stroke-opacity=".1"/></pattern></defs>'
-            f'<rect width="{w}" height="{h}" fill="url(#bg)"/><rect width="{w}" height="{h}" fill="url(#gr)"/>')
+            f'<rect width="{w}" height="{h}" fill="url(#bg)"/>{melt(w, h, *nxt[::2]) if nxt else ""}<rect width="{w}" height="{h}" fill="url(#gr)"/>')
 
 LAST = []                                           # desktop, phone: how Projects was lit
 
-def edge(w, h, first=False, last=False, head=True, foot=True):
-    """The sheet's outline. The page is one long sheet, so inner edges are fold creases; a ruler runs along the very top and bottom."""
+def edge(w, h, first=False, last=False):
+    """The sheet's outline. The page is one long sheet, so inner edges are left open; a ruler runs along the very top and bottom."""
     def ruler(y, s):
         return "".join(f'<path d="M{x+.5} {y}v{s*(12 if x % 80 == 0 else 6)}" stroke="#fff" stroke-opacity=".5"/>' for x in range(16, w - 8, 16))
     out = [f'<path d="M.5 0V{h}M{w-.5} 0V{h}" {EDGE}/>']
-    out.append(f'<path d="M0 .5H{w}" {EDGE}/>' + ruler(0, 1) if first else '' if not head else
-               '<defs><linearGradient id="fd" x2="0" y2="1"><stop stop-color="#020a22" stop-opacity=".5"/><stop offset="1" stop-color="#020a22" stop-opacity="0"/></linearGradient></defs>'
-               f'<rect width="{w}" height="22" fill="url(#fd)"/><path d="M0 .5H{w}" stroke="#fff" stroke-opacity=".32"/>')
-    out.append(f'<path d="M0 {h-.5}H{w}" {EDGE}/>' + ruler(h, -1) if last else '' if not foot else
-               '<defs><linearGradient id="fu" x2="0" y2="1"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".07"/></linearGradient></defs>'
-               f'<rect y="{h-18}" width="{w}" height="18" fill="url(#fu)"/>')
+    if first:
+        out.append(f'<path d="M0 .5H{w}" {EDGE}/>' + ruler(0, 1))
+    if last:
+        out.append(f'<path d="M0 {h-.5}H{w}" {EDGE}/>' + ruler(h, -1))
     return "".join(out)
 
 GL = '<filter id="gl" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>'
@@ -654,7 +661,7 @@ def hero():
         bw = 56 if m else 164
         bx = w - pad - bw
         c += [chip(bx, by[0], bw, "" if m else "Resume", logo_cv, True), chip(bx, by[1], bw, "" if m else "LinkedIn", logo_in), chip(bx, by[2], bw, "" if m else "Email", logo_mail)]
-        base = sheet(w, h)
+        base = sheet(w, h, g=h + NEXT[m][1], nxt=NEXT[m])
         frame = edge(w, h, first=True)
         lx = w * 3 // 4
         y1, y2 = by[1] - gap, by[2] - gap
@@ -735,7 +742,9 @@ def experience(m):
         "Traced weak results to bad labels, then hand-relabelled **1,200+** queries.",
         "Held **70%** accuracy on under half the data; presented to VP and HR leadership."))
     H = round(y + 10 + pad)
-    save(fn("experience", m), svg(W, H, sheet(W, H) + f"<defs>{GL}{HATCH}</defs>" + "".join(b) + edge(W, H),
+    below, g = NEXT[m], H + NEXT[m][1]
+    NEXT[m] = (H, g % 80, 0)
+    save(fn("experience", m), svg(W, H, sheet(W, H, g=g, nxt=below) + f"<defs>{GL}{HATCH}</defs>" + "".join(b) + edge(W, H),
          "Experience. Visotonics, Founder's Office intern, June to August 2026: rebuilt visotonics.com with a multi-agent Claude Code workflow; built 8 Three.js scenes and cut 3D build time from 2.4 s to 0.5 s; built a Supabase partner portal with admin approval, row-level security and NDA signing. HDFC Life, Generative AI intern, June to August 2025: fine-tuned Sentence-BERT on 2,900 underwriting queries across 7 intents; top-1 accuracy 44% to 71%, top-3 76% to 96.8%, rarest-class F1 0.17 to 0.84; caught a 96.7% validation score that fell to 41% on unseen queries; hand-relabelled 1,200+ queries; still 70% accurate on under half the data."))
 
 # ---------- 3. projects ----------
@@ -791,7 +800,7 @@ def releases(x, y, w, m):
              ".gl,.rg{transform-box:fill-box;transform-origin:center}.gl{opacity:.75;animation:gl 3.6s ease-out infinite}@keyframes gl{0%,50%{opacity:.6;transform:scale(1)}60%{opacity:1;transform:scale(1.5)}100%{opacity:.6;transform:scale(1)}}"
              ".rg{animation:rg 3.6s ease-out infinite}@keyframes rg{0%,54%{opacity:0;transform:scale(1)}56%{opacity:.9}90%,100%{opacity:0;transform:scale(2.5)}}")
     short = lambda v: (v[:-2] if v.endswith(".0") and v.count(".") == 2 else v) + (" alpha" if "alpha" in BG_TAG else "")
-    out += t(x, y + (36 if m else 32), f"{len(BGC):,} commits", NOTE, DIM) + t(x + w, y + (36 if m else 32), short(rel[-1][0]), NOTE, INK, 700, "end")
+    out += t(x, y + (40 if m else 36), f"{len(BGC):,} commits", NOTE, DIM) + t(x + w, y + (40 if m else 36), short(rel[-1][0]), NOTE, INK, 700, "end")
     return out
 
 def tally(x, y, n, top, low):
@@ -824,7 +833,7 @@ def featured(m):
         y0 = round(ht + FILM_TOP + (FILM_H - block) / 2) # copy column centred on the widget
         by = y0 + block - 46
     lit = round(ht + vh + hf)                        # the film's backdrop was baked for a card this tall,
-    up = 154 if m else 90                            # so the row above the film moves everything down by this much
+    up = 184 if m else 112                           # so the row above the film moves everything down by this much
     dy_ = 0 if m else up                             # on desktop the film covers these; they are drawn for its backdrop only
     b = [head, lockup(pad, y0 + dy_, ic)]
     y = y0 + dy_ + ic + 44
@@ -836,13 +845,13 @@ def featured(m):
     head_ = f"{len(BG_REL)} releases in {weeks_} weeks"
     gw = (W - 2 * pad - 66) / 3                      # desktop: a third of the row, as in Experience
     if m:                                            # phones: the graph across the full width, then the count and the button
-        gy = y - lh + 46
-        rs = gy + 58
+        gy = y - lh + 58
+        rs = gy + 68
         b += [releases(pad, gy, W - 2 * pad, m), tally(pad, rs + 57, len(BG_REL), "releases", f"in {weeks_} weeks")]
         ib, iw, il = rs + 12, W - pad - cutx, "Install"
     else:
-        rs = ht
-        b += [releases(pad + gw - 9, rs + 32, gw + 30, m), tally(pad, rs + 64, len(BG_REL), "releases", f"in {weeks_} weeks")]
+        rs = ht + 8
+        b += [releases(pad + gw - 26, rs + 28, gw + 14, m), tally(pad, rs + 64, len(BG_REL), "releases", f"in {weeks_} weeks")]
         ib, iw, il = rs + 20, 250, "Install for Windows"
     ix = W - pad - iw
     b.append(f'<rect x="{ix+1}" y="{ib+1}" width="{iw-2}" height="46" rx="3" fill="{INK}" stroke="#fff" stroke-width="2"/>' + t(ix + 16, ib + 32, il, NOTE, BLUE, 700)
@@ -854,9 +863,14 @@ def featured(m):
     gf = 60 if m else H - ht - vh
     fade = (f'<linearGradient id="fo" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="fm"><rect y="{ht+vh:g}" width="{W}" height="{gf:g}" fill="url(#fo)"/></mask>'
             f'<rect y="{ht+vh:g}" width="{W}" height="{gf:g}" fill="url(#bg)" mask="url(#fm)"/>')
-    if m:                                            # the film's halo reaches its last row on phones: let it die away below
+    ga = 90
+    fade += (f'<mask id="fa"><rect y="{ht-ga:g}" width="{W}" height="{ga}" fill="url(#fb)"/></mask><linearGradient id="fb" x2="0" y2="1"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>'
+             f'<rect y="{ht-ga:g}" width="{W}" height="{ga}" fill="url(#bg)" mask="url(#fa)"/>')
+    if m:                                            # the film's halo reaches its last row on phones: let it die away above and below
         fade += f'<radialGradient id="hl" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate({W/2:g},{ht+vh:g}) scale({W*.62:g},44)"><stop stop-color="#ff6482" stop-opacity=".065"/><stop offset="1" stop-color="#ff6482" stop-opacity="0"/></radialGradient><rect y="{ht+vh:g}" width="{W}" height="44" fill="url(#hl)"/>'
-    body = sheet(W, H, lit, up) + fade + "".join(b) + edge(W, H, foot=False)
+        fade += f'<radialGradient id="hu" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate({W/2:g},{ht:g}) scale({W*.62:g},56)"><stop stop-color="#8988ff" stop-opacity=".075"/><stop offset="1" stop-color="#8988ff" stop-opacity="0"/></radialGradient><rect y="{ht-56:g}" width="{W}" height="56" fill="url(#hu)"/>'
+    body = sheet(W, H, lit, up) + fade + "".join(b) + edge(W, H)
+    NEXT[m] = (lit, up, up)
     global LAST
     LAST = LAST + [(lit, up - H)]                    # so the contributions grid carries on with the same light and grid
     def cut(y0, h, label, x0=0, w=None):
@@ -888,7 +902,7 @@ def signal(m):
     weeks = WEEKS[-26:]
     cs = 11 if m else 24
     step = (W - 2 * pad - cs) / (len(weeks) - 1)
-    gy = 8 if m else 4                             # no heading: it runs on from Projects
+    gy = 26 if m else 28                           # no heading: it runs on from Projects
     ch = 11 if m else 17; sv = ch + (3.5 if m else 6)
     k = 1.5 if m else 2.2                          # Clawd's pixel
     gy += round(6 * k)                              # headroom for the top row
@@ -934,16 +948,16 @@ def signal(m):
     best = max(range(6, len(weeks) - 1), key=lambda i: sum(d["contributionCount"] for d in weeks[i]["contributionDays"]))
     clip = f'<clipPath id="sc"><rect x="1" y="0" width="{W-2}" height="{grid_b+20}"/></clipPath>'
     b = cells + [f'{clip}<g clip-path="url(#sc)"><g class="cw" style="{pose(*at(best))}">{clawd}</g></g>']
-    b.append(t(pad, grid_b + (38 if m else 36), "GitHub contributions, day by day", NOTE, DIM))
-    H = round(grid_b + (38 if m else 36) + pad)
+    b.append(t(pad, grid_b + (44 if m else 46), "GitHub contributions, day by day", NOTE, DIM))
+    H = round(grid_b + (44 if m else 46) + pad)
     style = (f"@keyframes cw{{{''.join(frames)}}}.cw{{animation:cw {run_s}s linear infinite}}"
              f".lit{{opacity:0;animation:lit {run_s}s linear infinite}}@keyframes lit{{0%{{opacity:.7}}4%{{opacity:.6}}16%,100%{{opacity:0}}}}"
              "@keyframes lg{50%{transform:translateY(-1px)}}.l1,.l2{animation:lg .3s steps(1) infinite}.l2{animation-delay:.15s}")
-    save(fn("signal", m), svg(W, H, sheet(W, H, *LAST[m]) + "".join(b) + edge(W, H, last=True, head=False), "Clawd, the Claude Code mascot, stumbles across the last 6 months of contributions.", style))
+    save(fn("signal", m), svg(W, H, sheet(W, H, *LAST[m]) + "".join(b) + edge(W, H, last=True), "Clawd, the Claude Code mascot, stumbles across the last 6 months of contributions.", style))
 
+for m in (False, True):                              # bottom up: each section ends in the light of the one below
+    featured(m); signal(m); experience(m)
 hero()
-for m in (False, True):
-    experience(m); featured(m); signal(m)
 print("ok", TOTAL, PRS, NREPOS)
 
 def bust_cache():
